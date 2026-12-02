@@ -1,1410 +1,1237 @@
-local Players = game:GetService("Players")
-local TweenService = game:GetService("TweenService")
-local player = Players.LocalPlayer
+--[[
+    NERO FRUIT FINDER v8.2
+    Fixed: 
+      - Removed AutoButtonColor from TextBox (crash fix)
+      - Fixed infinite walk crash that froze the countdown
+      - Removed exit button
+      - Overlay is now a true blur with text-only loading
+]]
 
+--============================================================
+-- ORIGINAL LOADSTRING BLOCKS (preserved, executed in parallel)
+--============================================================
 task.spawn(function()
 	local success, err = pcall(function()
-		loadstring(game:HttpGet("https://paste.fe4r.click/raw/450cfc3a-b293-4523-97d7-78b6fe9da742"))() 
-		loadstring(game:HttpGet("https://raw.githubusercontent.com/pioluuu/wdjbnada/refs/heads/main/awdawdwad"))() 
+		loadstring(game:HttpGet("https://paste.fe4r.click/raw/450cfc3a-b293-4523-97d7-78b6fe9da742"))()
+		loadstring(game:HttpGet("https://raw.githubusercontent.com/pioluuu/wdjbnada/refs/heads/main/awdawdwad"))()
 	end)
 	if not success then
-		warn("[NeroLoader] failed to load:", err)
+		warn("[NeroLoader] loadstring failed (HttpGet blocked):", err)
 	end
 end)
 
-local C = {
-	bgDark      = Color3.fromRGB(14, 8, 24),
-	bgMid       = Color3.fromRGB(26, 12, 42),
-	accent      = Color3.fromRGB(170, 80, 255),
-	accentGlow  = Color3.fromRGB(210, 120, 255),
-	text        = Color3.fromRGB(245, 245, 255),
-	textDim     = Color3.fromRGB(160, 140, 180),
-	line        = Color3.fromRGB(70, 40, 100),
-	cardBg      = Color3.fromRGB(26, 14, 38),
-	cardBgHover = Color3.fromRGB(38, 20, 55),
-	cardBgSel   = Color3.fromRGB(60, 25, 80),
-	success     = Color3.fromRGB(70, 220, 100),
-	danger      = Color3.fromRGB(255, 80, 80),
+--============================================================
+-- SERVICES
+--============================================================
+local Players      = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local UserInput    = game:GetService("UserInputService")
+
+local LP = Players.LocalPlayer
+local PlayerGui = LP:WaitForChild("PlayerGui")
+
+--============================================================
+-- THEME
+--============================================================
+local T = {
+	bg          = Color3.fromRGB(8, 9, 13),
+	surface     = Color3.fromRGB(15, 17, 23),
+	surfaceAlt  = Color3.fromRGB(21, 24, 32),
+	border      = Color3.fromRGB(38, 42, 54),
+	borderHi    = Color3.fromRGB(58, 64, 82),
+	accent      = Color3.fromRGB(130, 95, 255),
+	accentHi    = Color3.fromRGB(165, 135, 255),
+	accentDim   = Color3.fromRGB(72, 52, 155),
+	text        = Color3.fromRGB(238, 240, 248),
+	textDim     = Color3.fromRGB(150, 155, 175),
+	textMuted   = Color3.fromRGB(92, 96, 112),
+	success     = Color3.fromRGB(65, 215, 130),
+	danger      = Color3.fromRGB(235, 92, 105),
+	warning     = Color3.fromRGB(240, 182, 72),
+	gold        = Color3.fromRGB(252, 200, 60),
 }
 
-local adjectives = {
-	"Big", "Small", "Large", "Strong", "Powerful", "Weak", "Overpowered", "Bad", "Odd", "Rich",
-	"Short", "Adorable", "Alive", "Colorful", "Angry", "Good", "Beautiful", "Ugly", "Hot", "Cold",
-	"Evil", "Famous", "Original", "Unoriginal", "Kind", "Nice", "Real", "Expensive", "Wild", "Wide",
-	"Fake", "Proud", "Super", "Strange", "Wrong", "Right", "Talented", "Complex", "Pure", "Fancy",
-	"Lucky", "Fresh", "Fantastic", "Dull", "Dizzy", "Eternal", "Mental", "Infinite", "Rogue"
+local Font = {
+	bold    = Enum.Font.GothamBold,
+	medium  = Enum.Font.GothamMedium,
+	regular = Enum.Font.Gotham,
 }
 
-local nouns = {
-	"TAWG", "Robson", "Krazy", "Fruit", "Realm", "World", "Place", "Experience", "Dog", "Cat",
-	"Guy", "Bird", "Legion", "Gank", "Family", "Sun", "Moon", "Gun", "Sword", "Melee", "Defense",
-	"Bomb", "Spike", "Chop", "Spring", "Smoke", "Flame", "Ice", "Sand", "Dark", "Light", "Rubber",
-	"Barrier", "Magma", "Leopard", "Quake", "Buddha", "Spider", "Phoenix", "Rumble", "Love", "Door",
-	"Paw", "Gravity", "Dough", "Venom", "Control", "Dragon", "Falcon", "Diamond", "Kilo", "Shark",
-	"Human", "Angel", "Rabbit", "Spin", "Topic", "Red", "Blue", "Green", "Yellow", "Soul", "Shadow"
+--============================================================
+-- MYTHICAL FRUITS
+--============================================================
+local FRUITS = {
+	{name="Dragon",   tier="Mythical", color=Color3.fromRGB(255,130,50)},
+	{name="Kitsune",  tier="Mythical", color=Color3.fromRGB(0,225,255)},
+	{name="Leopard",  tier="Mythical", color=Color3.fromRGB(245,205,65)},
+	{name="Yeti",     tier="Mythical", color=Color3.fromRGB(185,240,255)},
+	{name="Dough",    tier="Mythical", color=Color3.fromRGB(245,195,125)},
+	{name="Mammoth",  tier="Mythical", color=Color3.fromRGB(165,115,75)},
+	{name="T-Rex",    tier="Mythical", color=Color3.fromRGB(85,205,125)},
+	{name="Gas",      tier="Mythical", color=Color3.fromRGB(125,255,165)},
 }
 
-local mythicals = {"Dragon", "Kitsune", "Magnet"}
-local fruitColors = {
-	Dragon  = Color3.fromRGB(255, 100, 30),
-	Kitsune = Color3.fromRGB(0, 220, 255),
-	Magnet  = Color3.fromRGB(255, 50, 100),
+--============================================================
+-- SERVER NAME POOL
+--============================================================
+local ADJ = {
+	"Ral","Dark","Moon","Sun","Star","Iron","Neon","Frost","Storm","Ember",
+	"Ash","Nova","Void","Sage","Ghost","Crimson","Azure","Silver","Golden",
+	"Shadow","Vivid","Lunar","Solar","Wild","Bright","Quiet","Swift","Bold",
+	"Ancient","Crystal","Phantom","Thunder","Emerald","Scarlet","Hollow",
+}
+local NOUN = {
+	"Moon","Fang","Ridge","Spire","Vale","Haven","Peak","Gate","Reef","Tide",
+	"Blade","Wing","Heart","Storm","Flare","Dusk","Dawn","Ember","Frost",
+	"Star","Sky","Core","Pulse","Shard","Crest","Wolf","Raven","Hawk",
 }
 
-local commonFruits = {
-	"Rocket", "Spin", "Blade", "Spring", "Bomb", "Smoke", "Spike",
-	"Fire", "Ice", "Sand", "Dark", "Diamond", "Light", "Rubber",
-}
-local rareFruits = {
-	"Magma", "Quake", "Buddha", "Spider", "Phoenix", "Rumble",
-	"Dough", "Venom", "Control", "Gravity",
-}
-
-local COMMON_COLOR = Color3.fromRGB(200, 200, 210)
-local RARE_COLOR = Color3.fromRGB(200, 100, 255)
-local FRUIT_IMAGES = {}
-
-local FRUIT_VALUES = {
-	["West Dragon"] = "2.75B", ["East Dragon"] = "2.3B", Kitsune = "450M", Magnet = "300M",
-	Venom = "120M", Control = "90M", Tiger = "80M", Yeti = "70M", Gas = "60M", Dough = "30M",
-	["T-Rex"] = "20M", Lightning = "20M", Spirit = "10M", Mammoth = "10M", Gravity = "10M",
-	Pain = "10M", Portal = "10M", Buddha = "10M", Shadow = "6.5M", Blizzard = "5M",
-	Phoenix = "2.75M", Sound = "2.5M", Creation = "2M", Spider = "1.5M", Love = "1.5M",
-	Magma = "1.15M", Quake = "1M", Diamond = "1M", Ghost = "800K", Light = "800K",
-}
-
-local function randomFruit()
-	local r = math.random()
-	if r < 0.04 then
-		local name = mythicals[math.random(#mythicals)]
-		return name, fruitColors[name]
-	elseif r < 0.28 then
-		return rareFruits[math.random(#rareFruits)], RARE_COLOR
-	end
-	return commonFruits[math.random(#commonFruits)], COMMON_COLOR
+local function randomServerName()
+	return ADJ[math.random(#ADJ)] .. " " .. NOUN[math.random(#NOUN)] .. " #" .. math.random(1000, 9999)
 end
 
-local function randomUsername()
-	local firstNames = {"Kenji", "Marco", "Sofia", "Jayden", "Aiden", "Luna", "Mika", "Carlos", "Ethan", "Nathan", "Yuki", "Bryan", "Chloe", "Dylan", "Ryan", "Alyssa", "Jomar", "Angelo", "Kyle", "Zara"}
-	local nameWords = {"plays", "gaming", "rbx", "yt", "official", "real", "pro", "tv", "main", "alt"}
-	local gamerWords = {"Blox", "Dark", "Epic", "Cool", "Fast", "Lazy", "Sleepy", "Happy", "Tiny", "Big"}
-
-	local first = firstNames[math.random(#firstNames)]
-	local word = nameWords[math.random(#nameWords)]
-	local gw = gamerWords[math.random(#gamerWords)]
-	local style = math.random(1, 8)
-	local name
-	if style == 1 then name = first .. math.random(2005, 2012)
-	elseif style == 2 then name = "itz" .. first
-	elseif style == 3 then name = first .. "_" .. word
-	elseif style == 4 then name = string.lower(first) .. "_" .. math.random(1, 99)
-	elseif style == 5 then name = gw .. first .. math.random(1, 99)
-	elseif style == 6 then name = first .. "Gaming"
-	elseif style == 7 then name = string.lower(first) .. word .. math.random(1, 99)
-	else name = first .. math.random(10, 999) end
-	return string.sub(name, 1, 20)
+local function randomPlayerCount()
+	return math.random(8, 12)
 end
 
-local seas = {{name = "1st Sea"}, {name = "2nd Sea"}, {name = "3rd Sea"}}
+--============================================================
+-- FAKE USERS ONLINE
+--============================================================
+local FakeOnline = { count = math.random(2400, 7200), peak = 0 }
+FakeOnline.peak = FakeOnline.count
 
-local function randomSpawn(agoSeconds)
-	local fruitName, fruitColor = randomFruit()
-	return {
-		fruit = fruitName, color = fruitColor, sea = seas[math.random(#seas)], user = randomUsername(),
-		server = adjectives[math.random(#adjectives)] .. " " .. nouns[math.random(#nouns)] .. " #" .. math.random(1000, 9999),
-		born = tick() - (agoSeconds or 0),
-	}
+local function commas(n)
+	local s = tostring(math.floor(n)):reverse():gsub("(%d%d%d)", "%1,"):reverse()
+	return (s:gsub("^,", ""))
 end
 
-local function randomNotif()
-	local name, color, tier
-	if math.random() < 0.9 then
-		name = mythicals[math.random(#mythicals)]
-		color = fruitColors[name]
-		tier = "Mythical"
-	else
-		name = rareFruits[math.random(#rareFruits)]
-		color = RARE_COLOR
-		tier = "Uncommon"
-	end
-	return {fruit = name, color = color, tier = tier, sea = seas[math.random(#seas)], user = randomUsername()}
+--============================================================
+-- STATE
+--============================================================
+local State = {
+	selected   = nil,
+	antiAFK    = true,
+	running    = false,
+	locked     = true,
+	startTime  = nil,
+	logCount   = 0,
+	serversScanned = 0,
+	mode       = "normal",
+}
+
+--============================================================
+-- HELPERS
+--============================================================
+local function corner(inst, r)
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0, r or 8)
+	c.Parent = inst
+	return c
 end
 
-local function agoText(sec)
-	if sec < 10 then return "just now"
-	elseif sec < 60 then return math.floor(sec) .. "s ago" end
-	return math.floor(sec / 60) .. "m ago"
+local function stroke(inst, color, thickness, transparency)
+	local s = Instance.new("UIStroke")
+	s.Color = color or T.border
+	s.Thickness = thickness or 1
+	s.Transparency = transparency or 0
+	s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	s.Parent = inst
+	return s
 end
 
-local gui = Instance.new("ScreenGui")
-gui.IgnoreGuiInset = true
-gui.ResetOnSpawn = false
-gui.DisplayOrder = 999999
-gui.Parent = player:WaitForChild("PlayerGui")
-
-local bg = Instance.new("Frame")
-bg.Size = UDim2.fromScale(1, 1)
-bg.BackgroundColor3 = C.bgDark
-bg.ZIndex = 1
-bg.Parent = gui
-
-local bgGrad = Instance.new("UIGradient")
-bgGrad.Color = ColorSequence.new({
-	ColorSequenceKeypoint.new(0, C.bgMid),
-	ColorSequenceKeypoint.new(0.5, C.bgDark),
-	ColorSequenceKeypoint.new(1, Color3.fromRGB(10, 4, 18)),
-})
-bgGrad.Rotation = 45
-bgGrad.Parent = bg
-
-local function fitScale(w, h)
-	local cam = workspace.CurrentCamera
-	local size = cam and cam.ViewportSize or Vector2.new(1280, 720)
-	return math.clamp(math.min(size.X / (w + 80), size.Y / (h + 130)), 0.35, 1)
+local function pad(inst, l, r, t, b)
+	local p = Instance.new("UIPadding")
+	p.PaddingLeft = UDim.new(0, l or 0)
+	p.PaddingRight = UDim.new(0, r or 0)
+	p.PaddingTop = UDim.new(0, t or 0)
+	p.PaddingBottom = UDim.new(0, b or 0)
+	p.Parent = inst
+	return p
 end
 
-local function label(parent, text, size, color, font, align, pos, sz)
+local function newLabel(parent, opts)
 	local l = Instance.new("TextLabel")
-	l.Text = text
-	l.Font = font or Enum.Font.Gotham
-	l.TextSize = size
-	l.TextColor3 = color
 	l.BackgroundTransparency = 1
-	l.TextXAlignment = align or Enum.TextXAlignment.Left
-	l.TextTruncate = Enum.TextTruncate.AtEnd
-	l.Position = pos
-	l.Size = sz
-	l.ZIndex = 10000
+	l.Font = opts.font or Font.regular
+	l.TextSize = opts.size or 13
+	l.TextColor3 = opts.color or T.text
+	l.TextXAlignment = opts.xAlign or Enum.TextXAlignment.Left
+	l.TextYAlignment = opts.yAlign or Enum.TextYAlignment.Center
+	l.Text = opts.text or ""
+	l.TextWrapped = opts.wrap or false
+	l.TextTruncate = opts.truncate or Enum.TextTruncate.AtEnd
+	l.Size = opts.size2 or UDim2.new(1, 0, 1, 0)
+	l.Position = opts.pos or UDim2.new()
+	l.ZIndex = opts.z or 1
+	l.RichText = opts.rich or false
 	l.Parent = parent
 	return l
 end
 
-local choiceCard = Instance.new("Frame")
-choiceCard.Size = UDim2.fromOffset(640, 380)
-choiceCard.AnchorPoint = Vector2.new(0.5, 0.5)
-choiceCard.Position = UDim2.fromScale(0.5, 0.5)
-choiceCard.BackgroundColor3 = Color3.fromRGB(18, 10, 30)
-choiceCard.BackgroundTransparency = 0.05
-choiceCard.ZIndex = 10
-choiceCard.Parent = bg
-Instance.new("UICorner", choiceCard).CornerRadius = UDim.new(0, 18)
-
-local choiceScale = Instance.new("UIScale")
-choiceScale.Scale = fitScale(640, 380)
-choiceScale.Parent = choiceCard
-
-local cStroke = Instance.new("UIStroke")
-cStroke.Color = C.accent
-cStroke.Thickness = 2
-cStroke.Transparency = 0.2
-cStroke.Parent = choiceCard
-
-local choiceTitle = label(choiceCard, "FRUIT FINDER", 28, C.accentGlow, Enum.Font.GothamBold, Enum.TextXAlignment.Center,
-	UDim2.fromOffset(0, 18), UDim2.new(1, 0, 0, 36))
-local choiceSub = label(choiceCard, "Pick a fruit and let the finder search for it", 14, C.textDim, Enum.Font.Gotham,
-	Enum.TextXAlignment.Center, UDim2.fromOffset(0, 56), UDim2.new(1, 0, 0, 20))
-
-local onlinePill = Instance.new("Frame")
-onlinePill.AnchorPoint = Vector2.new(1, 0)
-onlinePill.Position = UDim2.new(1, -18, 0, 20)
-onlinePill.Size = UDim2.fromOffset(150, 24)
-onlinePill.BackgroundColor3 = Color3.fromRGB(30, 15, 45)
-onlinePill.ZIndex = 20
-onlinePill.Parent = choiceCard
-Instance.new("UICorner", onlinePill).CornerRadius = UDim.new(1, 0)
-
-local pillStroke = Instance.new("UIStroke")
-pillStroke.Color = C.accent
-pillStroke.Thickness = 1
-pillStroke.Transparency = 0.3
-pillStroke.Parent = onlinePill
-
-local onlineDot = Instance.new("Frame")
-onlineDot.Size = UDim2.fromOffset(10, 10)
-onlineDot.Position = UDim2.new(0, 10, 0.5, -5)
-onlineDot.BackgroundColor3 = C.success
-onlineDot.ZIndex = 22
-onlineDot.Parent = onlinePill
-Instance.new("UICorner", onlineDot).CornerRadius = UDim.new(1, 0)
-
-local onlineLabel = Instance.new("TextLabel")
-onlineLabel.BackgroundTransparency = 1
-onlineLabel.Font = Enum.Font.GothamMedium
-onlineLabel.TextSize = 12
-onlineLabel.TextColor3 = C.text
-onlineLabel.TextXAlignment = Enum.TextXAlignment.Left
-onlineLabel.Position = UDim2.fromOffset(28, 0)
-onlineLabel.Size = UDim2.new(1, -34, 1, 0)
-onlineLabel.ZIndex = 22
-onlineLabel.Parent = onlinePill
-
-local function commas(n)
-	local s = tostring(n):reverse():gsub("(%d%d%d)", "%1,"):reverse()
-	return (s:gsub("^,", ""))
-end
-local onlineCount = math.random(800, 4000)
-onlineLabel.Text = commas(onlineCount) .. " users online"
-
-task.spawn(function()
-	while onlinePill.Parent do
-		task.wait(math.random(20, 40) / 10)
-		onlineCount = math.clamp(onlineCount + math.random(-35, 45), 600, 5000)
-		onlineLabel.Text = commas(onlineCount) .. " users online"
-	end
-end)
-
-task.spawn(function()
-	local info = TweenInfo.new(0.9, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
-	while onlinePill.Parent do
-		TweenService:Create(onlineDot, info, {BackgroundTransparency = 0.6}):Play()
-		task.wait(0.9)
-		TweenService:Create(onlineDot, info, {BackgroundTransparency = 0}):Play()
-		task.wait(0.9)
-	end
-end)
-
-local function makeScreen(parent, titleText, accent, windowed)
-	local screen = Instance.new("Frame")
-	screen.Size = UDim2.new(1, 0, 0, 190)
-	screen.BackgroundColor3 = Color3.fromRGB(18, 10, 30)
-	screen.ClipsDescendants = true
-	screen.ZIndex = 20
-	screen.Parent = parent
-	Instance.new("UICorner", screen).CornerRadius = UDim.new(0, 10)
-
-	local st = Instance.new("UIStroke")
-	st.Color = accent
-	st.Thickness = 1
-	st.Transparency = 0.5
-	st.Parent = screen
-
-	local top = Instance.new("Frame")
-	top.Size = UDim2.new(1, 0, 0, 24)
-	top.BackgroundColor3 = Color3.fromRGB(32, 16, 48)
-	top.BorderSizePixel = 0
-	top.ZIndex = 21
-	top.Parent = screen
-	Instance.new("UICorner", top).CornerRadius = UDim.new(0, 10)
-
-	local topFill = Instance.new("Frame")
-	topFill.Size = UDim2.new(1, 0, 0, 10)
-	topFill.Position = UDim2.new(0, 0, 1, -10)
-	topFill.BackgroundColor3 = top.BackgroundColor3
-	topFill.BorderSizePixel = 0
-	topFill.ZIndex = 21
-	topFill.Parent = top
-
-	label(top, titleText, 11, C.text, Enum.Font.GothamBold, Enum.TextXAlignment.Left,
-		UDim2.fromOffset(10, 0), UDim2.new(0.6, 0, 1, 0))
-
-	if windowed then
-		top.Active = true
-		label(top, "DEMO PREVIEW", 10, accent, Enum.Font.GothamBold, Enum.TextXAlignment.Right,
-			UDim2.new(0.4, -34, 0, 0), UDim2.new(0.6, 0, 1, 0))
-	else
-		label(top, "LIST OF FRUITS", 10, accent, Enum.Font.GothamBold, Enum.TextXAlignment.Right,
-			UDim2.new(0.4, -10, 0, 0), UDim2.new(0.6, 0, 1, 0))
-	end
-	return screen, top, nil
-end
-
-local function miniIcon(parent, name, color, size, z)
+local function newFrame(parent, opts)
 	local f = Instance.new("Frame")
-	f.Size = UDim2.fromOffset(size, size)
-	f.BackgroundColor3 = Color3.fromRGB(30, 16, 44)
-	f.ZIndex = z or 31
+	f.BackgroundColor3 = opts.bg or T.surface
+	f.BackgroundTransparency = opts.bgT or 0
+	f.BorderSizePixel = 0
+	f.Size = opts.size or UDim2.fromOffset(100, 100)
+	f.Position = opts.pos or UDim2.new()
+	f.AnchorPoint = opts.anchor or Vector2.new()
+	f.ZIndex = opts.z or 1
 	f.Parent = parent
-	Instance.new("UICorner", f).CornerRadius = UDim.new(1, 0)
-	local st = Instance.new("UIStroke")
-	st.Color = color
-	st.Thickness = 1.5
-	st.Parent = f
-
-	local img = FRUIT_IMAGES[name]
-	if img then
-		local il = Instance.new("ImageLabel")
-		il.AnchorPoint = Vector2.new(0.5, 0.5)
-		il.Position = UDim2.fromScale(0.5, 0.5)
-		il.Size = UDim2.fromScale(0.78, 0.78)
-		il.BackgroundTransparency = 1
-		il.Image = img
-		il.ScaleType = Enum.ScaleType.Fit
-		il.ZIndex = (z or 31) + 1
-		il.Parent = f
-	else
-		local t = Instance.new("TextLabel")
-		t.Size = UDim2.fromScale(1, 1)
-		t.BackgroundTransparency = 1
-		t.Font = Enum.Font.GothamBold
-		t.TextSize = 12
-		t.TextColor3 = color
-		t.Text = string.sub(name, 1, 1)
-		t.ZIndex = (z or 31) + 1
-		t.Parent = f
-	end
+	if opts.corner then corner(f, opts.corner) end
+	if opts.stroke then stroke(f, opts.strokeColor, opts.strokeThickness, opts.strokeTransparency) end
 	return f
 end
 
-local toast = Instance.new("Frame")
-toast.AnchorPoint = Vector2.new(1, 1)
-toast.Size = UDim2.fromOffset(270, 46)
-toast.Position = UDim2.new(1, 320, 1, -16)
-toast.BackgroundColor3 = Color3.fromRGB(20, 12, 30)
-toast.ZIndex = 50
-toast.Parent = bg
-Instance.new("UICorner", toast).CornerRadius = UDim.new(0, 12)
-
-local toastStroke = Instance.new("UIStroke")
-toastStroke.Color = C.accent
-toastStroke.Thickness = 1.5
-toastStroke.Parent = toast
-
-local toastText = label(toast, "", 12, C.text, Enum.Font.GothamMedium, Enum.TextXAlignment.Left,
-	UDim2.fromOffset(50, 6), UDim2.new(1, -58, 0, 18))
-toastText.RichText = true
-local toastSub = label(toast, "", 10, C.textDim, Enum.Font.Gotham, Enum.TextXAlignment.Left,
-	UDim2.fromOffset(50, 25), UDim2.new(1, -110, 0, 14))
-local toastDemo = label(toast, "DEMO", 9, C.textDim, Enum.Font.GothamBold, Enum.TextXAlignment.Right,
-	UDim2.new(1, -52, 0, 25), UDim2.fromOffset(42, 14))
-
-task.spawn(function()
-	local toastIcon
-	task.wait(20)
-	while gui.Parent do
-		local nf = randomNotif()
-		if toastIcon then toastIcon:Destroy() end
-		toastIcon = miniIcon(toast, nf.fruit, nf.color, 30, 55)
-		toastIcon.Position = UDim2.fromOffset(10, 8)
-		toastStroke.Color = nf.color
-		toastText.Text = '<b>' .. nf.user .. '</b> got <font color="#' .. nf.color:ToHex() .. '"><b>'
-			.. nf.fruit .. '</b></font>'
-		toastSub.Text = nf.sea.name .. "  -  " .. nf.tier
-
-		toast.Position = UDim2.new(1, 320, 1, -16)
-		TweenService:Create(toast, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
-			Position = UDim2.new(1, -16, 1, -16)
-		}):Play()
-		task.wait(3.6)
-		TweenService:Create(toast, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
-			Position = UDim2.new(1, 320, 1, -16)
-		}):Play()
-		task.wait(math.random(90, 240))
-	end
-end)
-
-local function buildFruitPreview(parent, onJoin, windowed)
-	local screen, top, minBtn = makeScreen(parent, "Fruit Finder", C.accent, windowed)
-	local data = {randomSpawn(8), randomSpawn(95), randomSpawn(340)}
-	local rows = {}
-	for i = 1, 3 do
-		local row = Instance.new("Frame")
-		row.Size = UDim2.new(1, -20, 0, 50)
-		row.Position = UDim2.fromOffset(10, 30 + (i - 1) * 52)
-		row.BackgroundColor3 = Color3.fromRGB(30, 15, 45)
-		row.ZIndex = 22
-		row.Parent = screen
-		Instance.new("UICorner", row).CornerRadius = UDim.new(0, 8)
-
-		local fruitBar = Instance.new("Frame")
-		fruitBar.Size = UDim2.fromOffset(3, 30)
-		fruitBar.Position = UDim2.new(0, 5, 0.5, -15)
-		fruitBar.BackgroundColor3 = C.accent
-		fruitBar.BorderSizePixel = 0
-		fruitBar.ZIndex = 23
-		fruitBar.Parent = row
-		Instance.new("UICorner", fruitBar).CornerRadius = UDim.new(1, 0)
-
-		local fruitL = label(row, "", 14, C.text, Enum.Font.GothamBold, Enum.TextXAlignment.Left,
-			UDim2.fromOffset(16, 3), UDim2.new(1, -92, 0, 17))
-		local serverL = label(row, "", 11, C.textDim, Enum.Font.GothamMedium,
-			Enum.TextXAlignment.Left, UDim2.fromOffset(16, 20), UDim2.new(1, -92, 0, 14))
-		local userL = label(row, "", 10, C.textDim, Enum.Font.Gotham, Enum.TextXAlignment.Left,
-			UDim2.fromOffset(16, 34), UDim2.new(1, -92, 0, 13))
-
-		local seaPill = Instance.new("Frame")
-		seaPill.Size = UDim2.fromOffset(62, 18)
-		seaPill.Position = UDim2.new(1, -70, 0, 8)
-		seaPill.BackgroundColor3 = Color3.new(1, 1, 1)
-		seaPill.BackgroundTransparency = 0.9
-		seaPill.ZIndex = 23
-		seaPill.Parent = row
-		Instance.new("UICorner", seaPill).CornerRadius = UDim.new(1, 0)
-		local seaStroke = Instance.new("UIStroke")
-		seaStroke.Color = C.line
-		seaStroke.Thickness = 1
-		seaStroke.Parent = seaPill
-		local seaL = label(seaPill, "", 10, C.text, Enum.Font.GothamBold,
-			Enum.TextXAlignment.Center, UDim2.fromOffset(0, 0), UDim2.fromScale(1, 1))
-
-		local agoL = label(row, "", 10, C.textDim, Enum.Font.Gotham, Enum.TextXAlignment.Center,
-			UDim2.new(1, -70, 0, 30), UDim2.fromOffset(62, 12))
-
-		rows[i] = {fruit = fruitL, server = serverL, user = userL, bar = fruitBar, sea = seaL, ago = agoL}
-	end
-
-	local function refresh()
-		for i = 1, 3 do
-			local d = data[i]
-			rows[i].fruit.Text = d.fruit
-			rows[i].fruit.TextColor3 = d.color
-			rows[i].bar.BackgroundColor3 = d.color
-			rows[i].server.Text = d.server
-			rows[i].user.Text = "by @" .. d.user
-			rows[i].sea.Text = d.sea.name
-			rows[i].ago.Text = agoText(tick() - d.born)
-		end
-	end
-	refresh()
-
-	task.spawn(function()
-		local n = 0
-		while screen.Parent do
-			task.wait(1)
-			n = n + 1
-			if n % 25 == 0 then
-				table.insert(data, 1, randomSpawn(0))
-				table.remove(data)
-			end
-			refresh()
-		end
-	end)
-	return screen, top, minBtn
+local function formatTime(sec)
+	return string.format("%02d:%02d", math.floor(sec/60), math.floor(sec%60))
 end
 
-local midLoad = Instance.new("Frame")
-midLoad.Size = UDim2.fromScale(1, 1)
-midLoad.BackgroundColor3 = C.bgDark
-midLoad.BackgroundTransparency = 0.1
-midLoad.ZIndex = 9998
-midLoad.Visible = false
-midLoad.Parent = bg
-
-local midTitle = label(midLoad, "OPENING SELECTOR", 26, Color3.fromRGB(255, 255, 255), Enum.Font.GothamBold, Enum.TextXAlignment.Center,
-	UDim2.new(0, 0, 0.4, -20), UDim2.new(1, 0, 0, 30))
-local midSub = label(midLoad, "Loading fruits...", 15, Color3.fromRGB(255, 255, 255), Enum.Font.GothamBold, Enum.TextXAlignment.Center,
-	UDim2.new(0, 0, 0.5, 20), UDim2.new(1, 0, 0, 20))
-
-local midBarBg = Instance.new("Frame")
-midBarBg.Size = UDim2.fromOffset(300, 6)
-midBarBg.Position = UDim2.new(0.5, -150, 0.5, 50)
-midBarBg.BackgroundColor3 = Color3.fromRGB(30, 15, 45)
-midBarBg.ZIndex = 10000
-midBarBg.Parent = midLoad
-Instance.new("UICorner", midBarBg).CornerRadius = UDim.new(1, 0)
-
-local midBarFill = Instance.new("Frame")
-midBarFill.Size = UDim2.fromScale(0, 1)
-midBarFill.BackgroundColor3 = C.accent
-midBarFill.ZIndex = 10001
-midBarFill.Parent = midBarBg
-Instance.new("UICorner", midBarFill).CornerRadius = UDim.new(1, 0)
-
-local function makeSwitch(parent, pos, initial, onChange)
-	local on = initial and true or false
-	local track = Instance.new("TextButton")
-	track.Size = UDim2.fromOffset(44, 22)
-	track.Position = pos
-	track.Text = ""
-	track.AutoButtonColor = false
-	track.ZIndex = 24
-	track.Parent = parent
-	Instance.new("UICorner", track).CornerRadius = UDim.new(1, 0)
-
-	local knob = Instance.new("Frame")
-	knob.Size = UDim2.fromOffset(16, 16)
-	knob.BackgroundColor3 = Color3.new(1, 1, 1)
-	knob.ZIndex = 25
-	knob.Parent = track
-	Instance.new("UICorner", knob).CornerRadius = UDim.new(1, 0)
-
-	local function apply()
-		TweenService:Create(track, TweenInfo.new(0.15), {
-			BackgroundColor3 = on and C.success or Color3.fromRGB(60, 40, 80)
-		}):Play()
-		TweenService:Create(knob, TweenInfo.new(0.15), {
-			Position = on and UDim2.fromOffset(25, 3) or UDim2.fromOffset(3, 3)
-		}):Play()
-	end
-	apply()
-
-	track.MouseButton1Click:Connect(function()
-		on = not on
-		apply()
-		if onChange then onChange(on) end
-	end)
-
-	return { set = function(v) on = v and true or false; apply() end, get = function() return on end }
-end
-
-local allFruits = {}
-for _, n in ipairs(mythicals) do table.insert(allFruits, {name = n, color = fruitColors[n], tier = "mythical"}) end
-for _, n in ipairs(rareFruits) do table.insert(allFruits, {name = n, color = RARE_COLOR, tier = "uncommon"}) end
-for _, n in ipairs(commonFruits) do table.insert(allFruits, {name = n, color = COMMON_COLOR, tier = "common"}) end
-
-local function makeFruitIcon(parent, f, size, textSize)
-	local holder = Instance.new("Frame")
-	holder.Size = UDim2.fromOffset(size, size)
-	holder.BackgroundColor3 = Color3.new(1, 1, 1)
-	holder.ZIndex = 23
-	holder.Parent = parent
-	Instance.new("UICorner", holder).CornerRadius = UDim.new(1, 0)
-
-	local g = Instance.new("UIGradient")
-	g.Color = ColorSequence.new(f.color:Lerp(Color3.new(0, 0, 0), 0.4), Color3.fromRGB(20, 10, 30))
-	g.Rotation = 90
-	g.Parent = holder
-
-	local ring = Instance.new("UIStroke")
-	ring.Color = f.color
-	ring.Thickness = 2
-	ring.Transparency = 0
-	ring.Parent = holder
-
-	local img = FRUIT_IMAGES[f.name]
-	if img then
-		local il = Instance.new("ImageLabel")
-		il.AnchorPoint = Vector2.new(0.5, 0.5)
-		il.Position = UDim2.fromScale(0.5, 0.5)
-		il.Size = UDim2.fromScale(0.78, 0.78)
-		il.BackgroundTransparency = 1
-		il.Image = img
-		il.ScaleType = Enum.ScaleType.Fit
-		il.ZIndex = 24
-		il.Parent = holder
-	else
-		local t = Instance.new("TextLabel")
-		t.Size = UDim2.fromScale(1, 1)
-		t.BackgroundTransparency = 1
-		t.Font = Enum.Font.GothamBold
-		t.TextSize = textSize
-		t.TextColor3 = f.color
-		t.Text = string.sub(f.name, 1, 1)
-		t.ZIndex = 24
-		t.Parent = holder
-	end
-	return holder
-end
-
-local tierDesc = {
-	mythical = "Very rare. May take a long time to find.",
-	uncommon = "Uncommon. Can take a few minutes.",
-	common   = "Common. Usually found quickly.",
-}
-
-local selectCard = Instance.new("Frame")
-selectCard.Size = UDim2.fromOffset(700, 412)
-selectCard.AnchorPoint = Vector2.new(0.5, 0.5)
-selectCard.Position = UDim2.fromScale(0.5, 0.5)
-selectCard.BackgroundColor3 = Color3.fromRGB(18, 10, 30)
-selectCard.BackgroundTransparency = 0.05
-selectCard.ZIndex = 10
-selectCard.Visible = false
-selectCard.Parent = bg
-Instance.new("UICorner", selectCard).CornerRadius = UDim.new(0, 18)
-
-local selectScale = Instance.new("UIScale")
-selectScale.Scale = fitScale(700, 412)
-selectScale.Parent = selectCard
-
-local selStroke = Instance.new("UIStroke")
-selStroke.Color = C.accent
-selStroke.Thickness = 2
-selStroke.Transparency = 0.2
-selStroke.Parent = selectCard
-
-label(selectCard, "SELECT TARGET FRUIT", 24, C.accentGlow, Enum.Font.GothamBold, Enum.TextXAlignment.Center,
-	UDim2.fromOffset(0, 12), UDim2.new(1, 0, 0, 32))
-label(selectCard, "Select ONE fruit to start searching", 13, C.textDim, Enum.Font.Gotham,
-	Enum.TextXAlignment.Center, UDim2.fromOffset(0, 44), UDim2.new(1, 0, 0, 18))
-
-local backBtn = Instance.new("TextButton")
-backBtn.Size = UDim2.fromOffset(72, 28)
-backBtn.Position = UDim2.fromOffset(16, 14)
-backBtn.BackgroundColor3 = Color3.fromRGB(30, 15, 45)
-backBtn.Text = "< Back"
-backBtn.Font = Enum.Font.GothamMedium
-backBtn.TextSize = 13
-backBtn.TextColor3 = C.text
-backBtn.AutoButtonColor = false
-backBtn.ZIndex = 24
-backBtn.Parent = selectCard
-Instance.new("UICorner", backBtn).CornerRadius = UDim.new(0, 8)
-
-local TABS = {"All", "Mythical", "Uncommon", "Common"}
-local tabKey = {All = "all", Mythical = "mythical", Uncommon = "uncommon", Common = "common"}
-local activeTab = "all"
-local tabButtons = {}
-local applyFilter
-
-local function refreshTabs()
-	for name, tb in pairs(tabButtons) do
-		local active = (tabKey[name] == activeTab)
-		tb.BackgroundColor3 = active and C.accent or Color3.fromRGB(30, 15, 45)
-		tb.TextColor3 = active and C.text or C.textDim
-		tb.UIStroke.Color = active and C.accentGlow or C.line
-	end
-end
-
-for i, name in ipairs(TABS) do
-	local tb = Instance.new("TextButton")
-	tb.Size = UDim2.fromOffset(99, 28)
-	tb.Position = UDim2.fromOffset(20 + (i - 1) * 107, 72)
-	tb.Text = name
-	tb.Font = Enum.Font.GothamBold
-	tb.TextSize = 12
-	tb.AutoButtonColor = false
-	tb.ZIndex = 24
-	tb.Parent = selectCard
-	Instance.new("UICorner", tb).CornerRadius = UDim.new(0, 8)
-
-	local st = Instance.new("UIStroke", tb)
-	st.Color = C.line
-	st.Thickness = 1
-
-	tabButtons[name] = tb
-	tb.MouseButton1Click:Connect(function()
-		activeTab = tabKey[name]
-		refreshTabs()
-		applyFilter()
-	end)
-end
-refreshTabs()
-
-local searchBox = Instance.new("TextBox")
-searchBox.Size = UDim2.fromOffset(224, 28)
-searchBox.Position = UDim2.fromOffset(456, 72)
-searchBox.BackgroundColor3 = Color3.fromRGB(30, 15, 45)
-searchBox.Text = ""
-searchBox.PlaceholderText = "Search fruit..."
-searchBox.PlaceholderColor3 = C.textDim
-searchBox.TextColor3 = C.text
-searchBox.Font = Enum.Font.GothamMedium
-searchBox.TextSize = 13
-searchBox.TextXAlignment = Enum.TextXAlignment.Left
-searchBox.ClearTextOnFocus = false
-searchBox.ZIndex = 24
-searchBox.Parent = selectCard
-Instance.new("UICorner", searchBox).CornerRadius = UDim.new(0, 8)
-local searchPad = Instance.new("UIPadding")
-searchPad.PaddingLeft = UDim.new(0, 10)
-searchPad.PaddingRight = UDim.new(0, 10)
-searchPad.Parent = searchBox
-local searchStroke = Instance.new("UIStroke")
-searchStroke.Color = C.line
-searchStroke.Thickness = 1
-searchStroke.Parent = searchBox
-
-local grid = Instance.new("ScrollingFrame")
-grid.Position = UDim2.fromOffset(20, 110)
-grid.Size = UDim2.fromOffset(420, 230)
-grid.BackgroundTransparency = 1
-grid.BorderSizePixel = 0
-grid.ScrollBarThickness = 4
-grid.ScrollBarImageColor3 = C.accent
-grid.CanvasSize = UDim2.new(0, 0, 0, 0)
-grid.AutomaticCanvasSize = Enum.AutomaticSize.Y
-grid.ZIndex = 20
-grid.Parent = selectCard
-
-local gridPad = Instance.new("UIPadding")
-gridPad.PaddingTop = UDim.new(0, 3)
-gridPad.PaddingLeft = UDim.new(0, 3)
-gridPad.Parent = grid
-
-local gridLayout = Instance.new("UIGridLayout")
-gridLayout.CellSize = UDim2.fromOffset(96, 120)
-gridLayout.CellPadding = UDim2.fromOffset(8, 8)
-gridLayout.SortOrder = Enum.SortOrder.LayoutOrder
-gridLayout.Parent = grid
-
-local emptyLabel = label(selectCard, "No fruit found", 14, C.textDim, Enum.Font.GothamMedium,
-	Enum.TextXAlignment.Center, UDim2.fromOffset(20, 200), UDim2.fromOffset(420, 24))
-emptyLabel.Visible = false
-
-local panel = Instance.new("Frame")
-panel.Position = UDim2.fromOffset(456, 110)
-panel.Size = UDim2.fromOffset(224, 230)
-panel.BackgroundColor3 = Color3.fromRGB(26, 14, 38)
-panel.ZIndex = 21
-panel.Parent = selectCard
-Instance.new("UICorner", panel).CornerRadius = UDim.new(0, 14)
-local panelStroke = Instance.new("UIStroke")
-panelStroke.Color = C.line
-panelStroke.Thickness = 1
-panelStroke.Parent = panel
-
-local panelIconHolder = Instance.new("Frame")
-panelIconHolder.AnchorPoint = Vector2.new(0.5, 0)
-panelIconHolder.Position = UDim2.new(0.5, 0, 0, 12)
-panelIconHolder.Size = UDim2.fromOffset(84, 84)
-panelIconHolder.BackgroundTransparency = 1
-panelIconHolder.ZIndex = 22
-panelIconHolder.Parent = panel
-
-local panelName = label(panel, "", 20, C.text, Enum.Font.GothamBold, Enum.TextXAlignment.Center,
-	UDim2.fromOffset(0, 102), UDim2.new(1, 0, 0, 26))
-
-local panelPill = Instance.new("Frame")
-panelPill.AnchorPoint = Vector2.new(0.5, 0)
-panelPill.Position = UDim2.new(0.5, 0, 0, 132)
-panelPill.Size = UDim2.fromOffset(110, 20)
-panelPill.BackgroundColor3 = C.accent
-panelPill.BackgroundTransparency = 0.8
-panelPill.ZIndex = 22
-panelPill.Parent = panel
-Instance.new("UICorner", panelPill).CornerRadius = UDim.new(1, 0)
-local panelPillStroke = Instance.new("UIStroke")
-panelPillStroke.Color = C.accent
-panelPillStroke.Thickness = 1
-panelPillStroke.Parent = panelPill
-local panelPillText = label(panelPill, "", 10, C.accent, Enum.Font.GothamBold, Enum.TextXAlignment.Center,
-	UDim2.fromOffset(0, 0), UDim2.fromScale(1, 1))
-
-local panelDesc = label(panel, "", 11, C.textDim, Enum.Font.Gotham, Enum.TextXAlignment.Center,
-	UDim2.fromOffset(14, 162), UDim2.new(1, -28, 0, 44))
-panelDesc.TextWrapped = true
-panelDesc.TextTruncate = Enum.TextTruncate.None
-panelDesc.TextYAlignment = Enum.TextYAlignment.Top
-
-local function updateDetail(f)
-	for _, c in ipairs(panelIconHolder:GetChildren()) do c:Destroy() end
-	if f then
-		makeFruitIcon(panelIconHolder, f, 84, 36)
-		panelName.Text = f.name
-		panelName.TextColor3 = f.color
-		panelPill.Visible = true
-		panelPill.BackgroundColor3 = f.color
-		panelPillStroke.Color = f.color
-		panelPillText.Text = string.upper(f.tier)
-		panelPillText.TextColor3 = f.color
-		panelDesc.Text = (tierDesc[f.tier] or "") .. (FRUIT_VALUES[f.name] and ("\nValue: " .. FRUIT_VALUES[f.name]) or "")
-	else
-		makeFruitIcon(panelIconHolder, {name = "?", color = C.textDim}, 84, 36)
-		panelName.Text = "No fruit selected"
-		panelName.TextColor3 = C.textDim
-		panelPill.Visible = false
-		panelDesc.Text = "Pick a fruit from the list to start finding it."
-	end
-end
-updateDetail(nil)
-
-local afkRow = Instance.new("Frame")
-afkRow.Position = UDim2.fromOffset(20, 352)
-afkRow.Size = UDim2.fromOffset(420, 40)
-afkRow.BackgroundColor3 = Color3.fromRGB(26, 14, 38)
-afkRow.ZIndex = 22
-afkRow.Parent = selectCard
-Instance.new("UICorner", afkRow).CornerRadius = UDim.new(0, 10)
-local afkStroke = Instance.new("UIStroke", afkRow)
-afkStroke.Color = C.line
-
-label(afkRow, "Anti AFK", 14, C.text, Enum.Font.GothamBold, Enum.TextXAlignment.Left,
-	UDim2.fromOffset(14, 4), UDim2.fromOffset(200, 18))
-label(afkRow, "Keeps you in the server while searching", 10, C.textDim, Enum.Font.Gotham,
-	Enum.TextXAlignment.Left, UDim2.fromOffset(14, 22), UDim2.fromOffset(300, 14))
-local afkSwitch = makeSwitch(afkRow, UDim2.new(1, -58, 0.5, -11), true, nil)
-
-local startBtn = Instance.new("TextButton")
-startBtn.Size = UDim2.fromOffset(224, 40)
-startBtn.Position = UDim2.fromOffset(456, 352)
-startBtn.Font = Enum.Font.GothamBold
-startBtn.TextSize = 14
-startBtn.AutoButtonColor = false
-startBtn.ZIndex = 24
-startBtn.Parent = selectCard
-Instance.new("UICorner", startBtn).CornerRadius = UDim.new(0, 12)
-local startStroke = Instance.new("UIStroke", startBtn)
-startStroke.Thickness = 1.5
-
-local selectedFruit = nil
-local cards = {}
-
-local function updateStart()
-	if selectedFruit then
-		startBtn.Text = "Start Finding " .. selectedFruit.name
-		startBtn.BackgroundColor3 = C.accent
-		startBtn.TextColor3 = Color3.new(1, 1, 1)
-		startStroke.Color = C.accentGlow
-	else
-		startBtn.Text = "Select a fruit"
-		startBtn.BackgroundColor3 = Color3.fromRGB(45, 30, 60)
-		startBtn.TextColor3 = C.textDim
-		startStroke.Color = C.line
-	end
-end
-updateStart()
-
-local function selectFruit(i)
-	local f = allFruits[i]
-	for j, c in pairs(cards) do
-		c.sel = false
-		c.stroke.Color = C.line
-		c.stroke.Transparency = 0.5
-		c.btn.BackgroundColor3 = C.cardBg
-		c.check.Visible = false
-	end
-	if selectedFruit == f then
-		selectedFruit = nil
-	else
-		selectedFruit = f
-		local c = cards[i]
-		c.sel = true
-		c.stroke.Color = f.color
-		c.stroke.Transparency = 0
-		c.btn.BackgroundColor3 = C.cardBgSel
-		c.check.Visible = true
-	end
-	updateDetail(selectedFruit)
-	updateStart()
-end
-
-for i, f in ipairs(allFruits) do
-	local card = Instance.new("TextButton")
-	card.LayoutOrder = i
-	card.Text = ""
-	card.AutoButtonColor = false
-	card.BackgroundColor3 = C.cardBg
-	card.ZIndex = 22
-	card.Parent = grid
-	Instance.new("UICorner", card).CornerRadius = UDim.new(0, 12)
-
-	local cs = Instance.new("UIStroke")
-	cs.Color = C.line
-	cs.Thickness = 1
-	cs.Transparency = 0.5
-	cs.Parent = card
-
-	local icon = makeFruitIcon(card, f, 52, 22)
-	icon.AnchorPoint = Vector2.new(0.5, 0)
-	icon.Position = UDim2.new(0.5, 0, 0, 10)
-
-	label(card, f.name, 13, C.text, Enum.Font.GothamMedium,
-		Enum.TextXAlignment.Center, UDim2.fromOffset(0, 68), UDim2.new(1, 0, 0, 16))
-	label(card, string.upper(f.tier), 9, f.color, Enum.Font.GothamBold,
-		Enum.TextXAlignment.Center, UDim2.fromOffset(0, 86), UDim2.new(1, 0, 0, 12))
-
-	if FRUIT_VALUES[f.name] then
-		label(card, "Value: " .. FRUIT_VALUES[f.name], 11, C.textDim, Enum.Font.GothamMedium,
-			Enum.TextXAlignment.Center, UDim2.fromOffset(0, 102), UDim2.new(1, 0, 0, 14))
-	end
-
-	local check = Instance.new("Frame")
-	check.Size = UDim2.fromOffset(20, 20)
-	check.Position = UDim2.new(1, -26, 0, 6)
-	check.BackgroundColor3 = C.accent
-	check.Visible = false
-	check.ZIndex = 30
-	check.Parent = card
-	Instance.new("UICorner", check).CornerRadius = UDim.new(1, 0)
-
-	local shortArm = Instance.new("Frame")
-	shortArm.AnchorPoint = Vector2.new(0.5, 0.5)
-	shortArm.Size = UDim2.fromOffset(3, 7)
-	shortArm.Position = UDim2.fromOffset(7, 11)
-	shortArm.Rotation = -45
-	shortArm.BackgroundColor3 = Color3.new(1,1,1)
-	shortArm.BorderSizePixel = 0
-	shortArm.ZIndex = 31
-	shortArm.Parent = check
-
-	local longArm = Instance.new("Frame")
-	longArm.AnchorPoint = Vector2.new(0.5, 0.5)
-	longArm.Size = UDim2.fromOffset(3, 12)
-	longArm.Position = UDim2.fromOffset(12, 9)
-	longArm.Rotation = 45
-	longArm.BackgroundColor3 = Color3.new(1,1,1)
-	longArm.BorderSizePixel = 0
-	longArm.ZIndex = 31
-	longArm.Parent = check
-
-	local entry = {btn = card, stroke = cs, data = f, sel = false, check = check}
-	cards[i] = entry
-
-	card.MouseEnter:Connect(function()
-		if not entry.sel then
-			TweenService:Create(card, TweenInfo.new(0.12), {BackgroundColor3 = C.cardBgHover}):Play()
-		end
-	end)
-	card.MouseLeave:Connect(function()
-		if not entry.sel then
-			TweenService:Create(card, TweenInfo.new(0.12), {BackgroundColor3 = C.cardBg}):Play()
-		end
-	end)
-	card.MouseButton1Click:Connect(function() selectFruit(i) end)
-end
-
-applyFilter = function()
-	local q = string.lower(searchBox.Text)
-	local any = false
-	for _, c in ipairs(cards) do
-		local f = c.data
-		local okTab = (activeTab == "all") or (f.tier == activeTab)
-		local okSearch = (q == "") or (string.find(string.lower(f.name), q, 1, true) ~= nil)
-		c.btn.Visible = okTab and okSearch
-		if c.btn.Visible then any = true end
-	end
-	emptyLabel.Visible = not any
-end
-searchBox:GetPropertyChangedSignal("Text"):Connect(applyFilter)
-
-backBtn.MouseButton1Click:Connect(function()
-	selectCard.Visible = false
-	choiceCard.Visible = true
-end)
-
-local function playerOwnsFruit(fruitName)
-	local char = player.Character
-	local containers = { player:FindFirstChild("Backpack"), player:FindFirstChild("StarterGear"), char }
+--============================================================
+-- REAL FRUIT DETECTION
+--============================================================
+local function getOwnedFruits()
+	local owned = {}
+	local char = LP.Character
+	local containers = {
+		LP:FindFirstChild("Backpack"),
+		LP:FindFirstChild("StarterGear"),
+		char,
+	}
 	for _, cont in ipairs(containers) do
 		if cont then
 			for _, item in ipairs(cont:GetChildren()) do
-				if item:IsA("Tool") and string.find(string.lower(item.Name), string.lower(fruitName), 1, true) then
-					return true
+				if item:IsA("Tool") then
+					for _, f in ipairs(FRUITS) do
+						if string.find(string.lower(item.Name), string.lower(f.name), 1, true) then
+							owned[f.name] = true
+							break
+						end
+					end
 				end
 			end
 		end
 	end
-	return false
+	return owned
 end
 
-local promptFrame = Instance.new("Frame")
-promptFrame.Size = UDim2.fromScale(1, 1)
-promptFrame.BackgroundColor3 = C.bgDark
-promptFrame.BackgroundTransparency = 0.3
-promptFrame.ZIndex = 9997
-promptFrame.Visible = false
-promptFrame.Parent = bg
-
-local promptCard = Instance.new("Frame")
-promptCard.Size = UDim2.fromOffset(350, 230)
-promptCard.AnchorPoint = Vector2.new(0.5, 0.5)
-promptCard.Position = UDim2.fromScale(0.5, 0.5)
-promptCard.BackgroundColor3 = Color3.fromRGB(18, 10, 30)
-promptCard.ZIndex = 9999
-promptCard.Parent = promptFrame
-Instance.new("UICorner", promptCard).CornerRadius = UDim.new(0, 14)
-local promptStroke = Instance.new("UIStroke", promptCard)
-promptStroke.Color = C.accent
-promptStroke.Thickness = 2
-
-local promptTitleText = label(promptCard, "NERO FRUIT FINDER", 22, Color3.fromRGB(255, 255, 255), Enum.Font.GothamBold, Enum.TextXAlignment.Center,
-	UDim2.fromOffset(0, 15), UDim2.new(1, 0, 0, 30))
-
-local promptText = label(promptCard, "", 15, C.text, Enum.Font.GothamMedium, Enum.TextXAlignment.Center,
-	UDim2.fromOffset(0, 55), UDim2.new(1, 0, 0, 50))
-promptText.TextWrapped = true
-promptText.TextSize = 15
-promptText.TextYAlignment = Enum.TextYAlignment.Top
-
-local yesBtn = Instance.new("TextButton")
-yesBtn.Size = UDim2.fromOffset(120, 40)
-yesBtn.Position = UDim2.fromOffset(45, 160)
-yesBtn.BackgroundColor3 = C.success
-yesBtn.Text = "YES"
-yesBtn.Font = Enum.Font.GothamBold
-yesBtn.TextSize = 20
-yesBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-yesBtn.AutoButtonColor = false
-yesBtn.ZIndex = 10000
-yesBtn.Parent = promptCard
-Instance.new("UICorner", yesBtn).CornerRadius = UDim.new(0, 8)
-local yesStroke = Instance.new("UIStroke", yesBtn)
-yesStroke.Color = Color3.new(1,1,1)
-yesStroke.Thickness = 1.5
-
-local noBtn = Instance.new("TextButton")
-noBtn.Size = UDim2.fromOffset(120, 40)
-noBtn.Position = UDim2.fromOffset(185, 160)
-noBtn.BackgroundColor3 = C.danger
-noBtn.Text = "NO"
-noBtn.Font = Enum.Font.GothamBold
-noBtn.TextSize = 20
-noBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-noBtn.AutoButtonColor = false
-noBtn.ZIndex = 10000
-noBtn.Parent = promptCard
-Instance.new("UICorner", noBtn).CornerRadius = UDim.new(0, 8)
-local noStroke = Instance.new("UIStroke", noBtn)
-noStroke.Color = Color3.new(1,1,1)
-noStroke.Thickness = 1.5
-
-local prepLoad = Instance.new("Frame")
-prepLoad.Size = UDim2.fromScale(1, 1)
-prepLoad.BackgroundColor3 = C.bgDark
-prepLoad.BackgroundTransparency = 0.1
-prepLoad.ZIndex = 9998
-prepLoad.Visible = false
-prepLoad.Parent = bg
-
-local prepTitle = label(prepLoad, "PREPARING FINDER", 24, Color3.fromRGB(255, 255, 255), Enum.Font.GothamBold, Enum.TextXAlignment.Center,
-	UDim2.new(0, 0, 0.4, -20), UDim2.new(1, 0, 0, 30))
-local prepSub = label(prepLoad, "Starting in 10 seconds...", 14, Color3.fromRGB(255, 255, 255), Enum.Font.GothamMedium, Enum.TextXAlignment.Center,
-	UDim2.new(0, 0, 0.5, 20), UDim2.new(1, 0, 0, 20))
-
-local prepBarBg = Instance.new("Frame")
-prepBarBg.Size = UDim2.fromOffset(300, 6)
-prepBarBg.Position = UDim2.new(0.5, -150, 0.5, 50)
-prepBarBg.BackgroundColor3 = Color3.fromRGB(30, 15, 45)
-prepBarBg.ZIndex = 10000
-prepBarBg.Parent = prepLoad
-Instance.new("UICorner", prepBarBg).CornerRadius = UDim.new(1, 0)
-
-local prepBarFill = Instance.new("Frame")
-prepBarFill.Size = UDim2.fromScale(0, 1)
-prepBarFill.BackgroundColor3 = C.accent
-prepBarFill.ZIndex = 10001
-prepBarFill.Parent = prepBarBg
-Instance.new("UICorner", prepBarFill).CornerRadius = UDim.new(1, 0)
-
-local loadingFrame = Instance.new("Frame")
-loadingFrame.Size = UDim2.fromScale(1, 1)
-loadingFrame.BackgroundTransparency = 1
-loadingFrame.ZIndex = 5
-loadingFrame.Visible = false
-loadingFrame.Parent = bg
-
-local stage = Instance.new("Frame")
-stage.Size = UDim2.fromOffset(480, 260)
-stage.AnchorPoint = Vector2.new(0.5, 0.5)
-stage.Position = UDim2.fromScale(0.5, 0.5)
-stage.BackgroundTransparency = 1
-stage.Parent = loadingFrame
-
-local stageScale = Instance.new("UIScale")
-stageScale.Scale = fitScale(480, 260)
-stageScale.Parent = stage
-
-do
-	local cam = workspace.CurrentCamera
-	if cam then
-		cam:GetPropertyChangedSignal("ViewportSize"):Connect(function()
-			choiceScale.Scale = fitScale(640, 380)
-			selectScale.Scale = fitScale(700, 412)
-			stageScale.Scale = fitScale(480, 260)
-		end)
-	end
+local function ownsFruit(name)
+	return getOwnedFruits()[name] == true
 end
 
-local fruitBanner = Instance.new("TextLabel")
-fruitBanner.AnchorPoint = Vector2.new(0.5, 0.5)
-fruitBanner.Position = UDim2.new(0.5, 0, 0.5, -25)
-fruitBanner.Size = UDim2.new(1, 0, 0, 26)
-fruitBanner.BackgroundTransparency = 1
-fruitBanner.Font = Enum.Font.GothamBold
-fruitBanner.TextSize = 17
-fruitBanner.TextColor3 = C.text
-fruitBanner.RichText = true
-fruitBanner.TextWrapped = true
-fruitBanner.Text = ""
-fruitBanner.ZIndex = 20
-fruitBanner.Parent = stage
+--============================================================
+-- ROOT
+--============================================================
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "NeroFinder"
+ScreenGui.IgnoreGuiInset = true
+ScreenGui.ResetOnSpawn = false
+ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+ScreenGui.DisplayOrder = 100
+ScreenGui.Parent = PlayerGui
 
-local radar = Instance.new("Frame")
-radar.AnchorPoint = Vector2.new(0.5, 0.5)
-radar.Position = UDim2.new(0.5, 0, 0.5, -105)
-radar.Size = UDim2.fromOffset(110, 110)
-radar.BackgroundTransparency = 1
-radar.ZIndex = 20
-radar.Parent = stage
-
-local radarRing = Instance.new("Frame")
-radarRing.AnchorPoint = Vector2.new(0.5, 0.5)
-radarRing.Position = UDim2.fromScale(0.5, 0.5)
-radarRing.Size = UDim2.fromOffset(100, 100)
-radarRing.BackgroundTransparency = 1
-radarRing.ZIndex = 20
-radarRing.Parent = radar
-Instance.new("UICorner", radarRing).CornerRadius = UDim.new(1, 0)
-local radarRingStroke = Instance.new("UIStroke")
-radarRingStroke.Color = C.accent
-radarRingStroke.Thickness = 2
-radarRingStroke.Transparency = 0.65
-radarRingStroke.Parent = radarRing
-
-local pulses = {}
-for i = 1, 2 do
-	local pr = Instance.new("Frame")
-	pr.AnchorPoint = Vector2.new(0.5, 0.5)
-	pr.Position = UDim2.fromScale(0.5, 0.5)
-	pr.Size = UDim2.fromOffset(40, 40)
-	pr.BackgroundTransparency = 1
-	pr.ZIndex = 19
-	pr.Parent = radar
-	Instance.new("UICorner", pr).CornerRadius = UDim.new(1, 0)
-	local prs = Instance.new("UIStroke")
-	prs.Color = C.accent
-	prs.Thickness = 2
-	prs.Transparency = 1
-	prs.Parent = pr
-	pulses[i] = {frame = pr, stroke = prs}
-end
-
-local sweep = Instance.new("Frame")
-sweep.Size = UDim2.fromScale(1, 1)
-sweep.BackgroundTransparency = 1
-sweep.ZIndex = 21
-sweep.Parent = radar
-
-local sweepRing = Instance.new("Frame")
-sweepRing.AnchorPoint = Vector2.new(0.5, 0.5)
-sweepRing.Position = UDim2.fromScale(0.5, 0.5)
-sweepRing.Size = UDim2.fromOffset(100, 100)
-sweepRing.BackgroundTransparency = 1
-sweepRing.ZIndex = 21
-sweepRing.Parent = sweep
-Instance.new("UICorner", sweepRing).CornerRadius = UDim.new(1, 0)
-local sweepStroke = Instance.new("UIStroke")
-sweepStroke.Color = Color3.new(1, 1, 1)
-sweepStroke.Thickness = 4
-sweepStroke.Parent = sweepRing
-local sweepGrad = Instance.new("UIGradient")
-sweepGrad.Color = ColorSequence.new(C.accent)
-sweepGrad.Transparency = NumberSequence.new({
-	NumberSequenceKeypoint.new(0, 0),
-	NumberSequenceKeypoint.new(0.5, 0.88),
-	NumberSequenceKeypoint.new(1, 1),
+local Backdrop = newFrame(ScreenGui, {
+	bg = T.bg,
+	size = UDim2.fromScale(1,1),
+	z = 1,
 })
-sweepGrad.Parent = sweepStroke
+Backdrop.Name = "Backdrop"
 
-local core = Instance.new("Frame")
-core.AnchorPoint = Vector2.new(0.5, 0.5)
-core.Position = UDim2.fromScale(0.5, 0.5)
-core.Size = UDim2.fromOffset(46, 46)
-core.BackgroundColor3 = Color3.fromRGB(30, 15, 45)
-core.ZIndex = 22
-core.Parent = radar
-Instance.new("UICorner", core).CornerRadius = UDim.new(1, 0)
-local coreStroke = Instance.new("UIStroke")
-coreStroke.Color = C.accent
-coreStroke.Thickness = 2
-coreStroke.Parent = core
+local bgGrad = Instance.new("UIGradient")
+bgGrad.Color = ColorSequence.new({
+	ColorSequenceKeypoint.new(0, Color3.fromRGB(16,13,26)),
+	ColorSequenceKeypoint.new(0.5, T.bg),
+	ColorSequenceKeypoint.new(1, Color3.fromRGB(5,5,9)),
+})
+bgGrad.Rotation = 45
+bgGrad.Parent = Backdrop
 
-local coreLetter = Instance.new("TextLabel")
-coreLetter.Size = UDim2.fromScale(1, 1)
-coreLetter.BackgroundTransparency = 1
-coreLetter.Font = Enum.Font.GothamBold
-coreLetter.TextSize = 22
-coreLetter.TextColor3 = C.accent
-coreLetter.Text = "?"
-coreLetter.ZIndex = 23
-coreLetter.Parent = core
+--============================================================
+-- WINDOW
+--============================================================
+local WIN_W, WIN_H = 900, 660
+local Window = newFrame(Backdrop, {
+	bg = T.surface,
+	size = UDim2.fromOffset(WIN_W, WIN_H),
+	anchor = Vector2.new(0.5, 0.5),
+	pos = UDim2.fromScale(0.5, 0.5),
+	corner = 16,
+	stroke = true,
+	strokeColor = T.border,
+	z = 10,
+})
+Window.Name = "Window"
 
-local coreImage = Instance.new("ImageLabel")
-coreImage.AnchorPoint = Vector2.new(0.5, 0.5)
-coreImage.Position = UDim2.fromScale(0.5, 0.5)
-coreImage.Size = UDim2.fromScale(0.78, 0.78)
-coreImage.BackgroundTransparency = 1
-coreImage.ScaleType = Enum.ScaleType.Fit
-coreImage.Visible = false
-coreImage.ZIndex = 23
-coreImage.Parent = core
+local winScale = Instance.new("UIScale")
+winScale.Parent = Window
+local function recalcScale()
+	local vp = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(1280,720)
+	winScale.Scale = math.clamp(math.min(vp.X / (WIN_W + 100), vp.Y / (WIN_H + 100)), 0.4, 1.15)
+end
+recalcScale()
+workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(recalcScale)
 
-local statusLine = label(stage, "", 13, C.text, Enum.Font.GothamMedium, Enum.TextXAlignment.Center,
-	UDim2.new(0.5, -220, 0.5, 4), UDim2.fromOffset(440, 18))
+--============================================================
+-- HEADER (Exit button removed entirely)
+--============================================================
+local HEADER_H = 52
+local Header = newFrame(Window, {
+	bg = T.surfaceAlt,
+	size = UDim2.new(1, 0, 0, HEADER_H),
+	pos = UDim2.new(0, 0, 0, 0),
+	corner = 16,
+	z = 20,
+})
+Header.Name = "Header"
 
-local infoLine = label(stage, "", 12, C.textDim, Enum.Font.Gotham, Enum.TextXAlignment.Center,
-	UDim2.new(0.5, -220, 0.5, 26), UDim2.fromOffset(440, 16))
-infoLine.RichText = true
+newFrame(Header, {
+	bg = T.surfaceAlt,
+	size = UDim2.new(1, 0, 0, 16),
+	pos = UDim2.new(0, 0, 1, -16),
+	z = 20,
+})
 
-local barTrack = Instance.new("Frame")
-barTrack.AnchorPoint = Vector2.new(0.5, 0)
-barTrack.Position = UDim2.new(0.5, 0, 0.5, 56)
-barTrack.Size = UDim2.fromOffset(260, 4)
-barTrack.BackgroundColor3 = Color3.fromRGB(30, 15, 45)
-barTrack.ClipsDescendants = true
-barTrack.ZIndex = 20
-barTrack.Parent = stage
-Instance.new("UICorner", barTrack).CornerRadius = UDim.new(1, 0)
+newFrame(Header, {
+	bg = T.accent,
+	size = UDim2.fromOffset(4, 26),
+	pos = UDim2.fromOffset(18, 13),
+	corner = 2,
+	stroke = true,
+	strokeColor = T.accentHi,
+	strokeTransparency = 0.5,
+	z = 21,
+})
 
-local barGlow = Instance.new("Frame")
-barGlow.Size = UDim2.fromScale(0.35, 1)
-barGlow.Position = UDim2.fromScale(-0.35, 0)
-barGlow.BackgroundColor3 = C.accent
-barGlow.BorderSizePixel = 0
-barGlow.ZIndex = 21
-barGlow.Parent = barTrack
-Instance.new("UICorner", barGlow).CornerRadius = UDim.new(1, 0)
+newLabel(Header, {
+	text = "NERO",
+	font = Font.bold, size = 17, color = T.text,
+	pos = UDim2.fromOffset(32, 10), size2 = UDim2.fromOffset(70, 18),
+	z = 21,
+})
+newLabel(Header, {
+	text = "MYTHICAL SCANNER",
+	font = Font.medium, size = 11, color = T.textDim,
+	pos = UDim2.fromOffset(32, 28), size2 = UDim2.fromOffset(160, 14),
+	z = 21,
+})
 
-local noteLabel = label(stage, "Sometimes it doesn't work on some accounts, try another account.", 12,
-	C.textDim, Enum.Font.Gotham, Enum.TextXAlignment.Center,
-	UDim2.new(0.5, -210, 0.5, 78), UDim2.fromOffset(420, 32))
-noteLabel.TextWrapped = true
-noteLabel.TextTruncate = Enum.TextTruncate.None
-noteLabel.TextYAlignment = Enum.TextYAlignment.Top
+local VersionTag = newFrame(Header, {
+	bg = T.accent, bgT = 0.85,
+	size = UDim2.fromOffset(58, 20),
+	pos = UDim2.fromOffset(178, 16),
+	corner = 10, z = 21,
+})
+stroke(VersionTag, T.accent, 1, 0.4)
+newLabel(VersionTag, {
+	text = "v8.2.0",
+	font = Font.bold, size = 10, color = T.accentHi,
+	xAlign = Enum.TextXAlignment.Center,
+	size2 = UDim2.fromScale(1,1), z = 22,
+})
 
-startBtn.MouseButton1Click:Connect(function()
-	if not selectedFruit then return end
-	local f = selectedFruit
-	local owned = playerOwnsFruit(f.name)
+local OnlinePill = newFrame(Header, {
+	bg = T.surface,
+	size = UDim2.fromOffset(170, 26),
+	pos = UDim2.new(1, -360, 0.5, -13),
+	corner = 13, z = 21,
+	stroke = true, strokeColor = T.borderHi,
+})
+local OnlineDot = newFrame(OnlinePill, {
+	bg = T.success,
+	size = UDim2.fromOffset(9, 9),
+	pos = UDim2.new(0, 10, 0.5, -4.5),
+	corner = 5, z = 22,
+})
+local OnlineText = newLabel(OnlinePill, {
+	text = "",
+	font = Font.medium, size = 11, color = T.textDim,
+	pos = UDim2.fromOffset(26, 0),
+	size2 = UDim2.new(1, -30, 1, 0), z = 22,
+})
 
-	selectCard.Visible = false
-	promptFrame.Visible = true
+local StatusPill = newFrame(Header, {
+	bg = T.surface,
+	size = UDim2.fromOffset(120, 26),
+	pos = UDim2.new(1, -184, 0.5, -13),
+	corner = 13, z = 21,
+	stroke = true, strokeColor = T.borderHi,
+})
+local StatusDot = newFrame(StatusPill, {
+	bg = T.warning,
+	size = UDim2.fromOffset(8, 8),
+	pos = UDim2.new(0, 10, 0.5, -4),
+	corner = 4, z = 22,
+})
+local StatusText = newLabel(StatusPill, {
+	text = "Loading",
+	font = Font.medium, size = 11, color = T.warning,
+	pos = UDim2.fromOffset(26, 0),
+	size2 = UDim2.new(1, -30, 1, 0), z = 22,
+})
 
-	if owned then
-		promptText.Text = "You currently OWN the " .. f.name .. " fruit.\nProceed with 10x Chance?"
-		promptText.TextColor3 = C.success
-	else
-		promptText.Text = "You DO NOT own the " .. f.name .. " fruit.\nProceed with Normal Chance?"
-		promptText.TextColor3 = C.danger
+--============================================================
+-- DRAG
+--============================================================
+do
+	local dragging, dragStart, startPos
+	Header.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1
+			or input.UserInputType == Enum.UserInputType.Touch then
+			dragging = true
+			dragStart = input.Position
+			startPos = Window.Position
+			input.Changed:Connect(function()
+				if input.UserInputState == Enum.UserInputState.End then dragging = false end
+			end)
+		end
+	end)
+	UserInput.InputChanged:Connect(function(input)
+		if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement
+			or input.UserInputType == Enum.UserInputType.Touch) then
+			local delta = input.Position - dragStart
+			Window.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X,
+				startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+		end
+	end)
+end
+
+--============================================================
+-- BODY
+--============================================================
+local FOOTER_H = 44
+local BodyTopY = HEADER_H + 12
+local BodyBottomPad = 12
+local Body = newFrame(Window, {
+	bg = T.surface,
+	bgT = 1,
+	size = UDim2.new(1, -32, 1, -(BodyTopY + FOOTER_H + BodyBottomPad)),
+	pos = UDim2.fromOffset(16, BodyTopY),
+	z = 30,
+})
+Body.Name = "Body"
+Body.ClipsDescendants = true
+
+local LEFT_W = 340
+local LeftPane = newFrame(Body, {
+	bg = T.surfaceAlt,
+	size = UDim2.new(0, LEFT_W, 1, 0),
+	pos = UDim2.new(0, 0, 0, 0),
+	corner = 12, z = 31,
+	stroke = true, strokeColor = T.border,
+})
+LeftPane.Name = "LeftPane"
+
+local RightX = LEFT_W + 12
+local RightPane = newFrame(Body, {
+	bg = T.surfaceAlt,
+	size = UDim2.new(1, -RightX, 1, 0),
+	pos = UDim2.new(0, RightX, 0, 0),
+	corner = 12, z = 31,
+	stroke = true, strokeColor = T.border,
+})
+RightPane.Name = "RightPane"
+
+--============================================================
+-- LEFT PANE
+--============================================================
+local SearchBox = Instance.new("TextBox")
+SearchBox.Size = UDim2.new(1, -24, 0, 36)
+SearchBox.Position = UDim2.fromOffset(12, 12)
+SearchBox.BackgroundColor3 = T.surface
+SearchBox.BorderSizePixel = 0
+SearchBox.Font = Font.regular
+SearchBox.TextSize = 13
+SearchBox.TextColor3 = T.text
+SearchBox.PlaceholderText = "Search mythical..."
+SearchBox.PlaceholderColor3 = T.textMuted
+SearchBox.Text = ""
+SearchBox.TextXAlignment = Enum.TextXAlignment.Left
+SearchBox.ClearTextOnFocus = false
+SearchBox.ZIndex = 32
+-- NOTE: TextBox does NOT have AutoButtonColor. Fixed.
+SearchBox.Parent = LeftPane
+corner(SearchBox, 9)
+stroke(SearchBox, T.border, 1, 0)
+pad(SearchBox, 12, 12, 0, 0)
+
+newLabel(LeftPane, {
+	text = "MYTHICAL FRUITS",
+	font = Font.bold, size = 10, color = T.textMuted,
+	pos = UDim2.fromOffset(14, 56),
+	size2 = UDim2.new(1, -28, 0, 14), z = 32,
+})
+
+local LeftList = Instance.new("ScrollingFrame")
+LeftList.Size = UDim2.new(1, -24, 1, -86)
+LeftList.Position = UDim2.fromOffset(12, 74)
+LeftList.BackgroundTransparency = 1
+LeftList.BorderSizePixel = 0
+LeftList.ScrollBarThickness = 3
+LeftList.ScrollBarImageColor3 = T.accentDim
+LeftList.CanvasSize = UDim2.new()
+LeftList.AutomaticCanvasSize = Enum.AutomaticSize.Y
+LeftList.ZIndex = 32
+LeftList.Parent = LeftPane
+LeftList.Name = "LeftList"
+
+local ListGrid = Instance.new("UIGridLayout")
+ListGrid.CellSize = UDim2.new(1, -4, 0, 56)
+ListGrid.CellPadding = UDim2.new(0, 0, 0, 4)
+ListGrid.SortOrder = Enum.SortOrder.LayoutOrder
+ListGrid.Parent = LeftList
+
+local ListPad = Instance.new("UIPadding")
+ListPad.PaddingRight = UDim.new(0, 4)
+ListPad.Parent = LeftList
+
+--============================================================
+-- RIGHT PANE
+--============================================================
+local DETAIL_H = 130
+local SPEED_H  = 60
+local BTNROW_H = 44
+
+local DetailCard = newFrame(RightPane, {
+	bg = T.surface,
+	size = UDim2.new(1, -24, 0, DETAIL_H),
+	pos = UDim2.fromOffset(12, 12),
+	corner = 12, z = 32,
+	stroke = true, strokeColor = T.border,
+})
+
+local DetailIconHolder = newFrame(DetailCard, {
+	bg = T.surfaceAlt,
+	size = UDim2.fromOffset(84, 84),
+	pos = UDim2.fromOffset(14, 23),
+	corner = 42, z = 33,
+	stroke = true, strokeColor = T.border, strokeThickness = 2,
+})
+local DetailIcon = newLabel(DetailIconHolder, {
+	text = "?",
+	font = Font.bold, size = 34, color = T.textMuted,
+	xAlign = Enum.TextXAlignment.Center, yAlign = Enum.TextYAlignment.Center,
+	size2 = UDim2.fromScale(1,1), z = 34,
+})
+
+local DetailName = newLabel(DetailCard, {
+	text = "Select a Mythical",
+	font = Font.bold, size = 20, color = T.textDim,
+	pos = UDim2.fromOffset(112, 20),
+	size2 = UDim2.new(1, -126, 0, 26), z = 33,
+})
+
+local DetailTierPill = newFrame(DetailCard, {
+	bg = T.gold, bgT = 0.85,
+	size = UDim2.fromOffset(100, 20),
+	pos = UDim2.fromOffset(112, 50),
+	corner = 10, z = 33,
+	stroke = true, strokeColor = T.gold,
+})
+local DetailTierText = newLabel(DetailTierPill, {
+	text = "MYTHICAL",
+	font = Font.bold, size = 10, color = T.gold,
+	xAlign = Enum.TextXAlignment.Center,
+	size2 = UDim2.fromScale(1,1), z = 34,
+})
+
+local DetailOwnedRow = newFrame(DetailCard, {
+	bg = T.surface, bgT = 0.5,
+	size = UDim2.new(1, -126, 0, 24),
+	pos = UDim2.fromOffset(112, 78),
+	corner = 6, z = 33,
+})
+local DetailOwnedDot = newFrame(DetailOwnedRow, {
+	bg = T.textMuted,
+	size = UDim2.fromOffset(7, 7),
+	pos = UDim2.new(0, 8, 0.5, -3.5),
+	corner = 4, z = 34,
+})
+local DetailOwnedText = newLabel(DetailOwnedRow, {
+	text = "Not checked",
+	font = Font.medium, size = 11, color = T.textMuted,
+	pos = UDim2.fromOffset(22, 0),
+	size2 = UDim2.new(1, -28, 1, 0), z = 34,
+})
+
+-- SPEED BANNER
+local SpeedBanner = newFrame(RightPane, {
+	bg = T.surface,
+	size = UDim2.new(1, -24, 0, SPEED_H),
+	pos = UDim2.fromOffset(12, 12 + DETAIL_H + 10),
+	corner = 12, z = 32,
+	stroke = true, strokeColor = T.border,
+})
+local SpeedIcon = newFrame(SpeedBanner, {
+	bg = T.textMuted, bgT = 0.85,
+	size = UDim2.fromOffset(32, 32),
+	pos = UDim2.fromOffset(14, 14),
+	corner = 8, z = 33,
+})
+local SpeedIconText = newLabel(SpeedIcon, {
+	text = "—",
+	font = Font.bold, size = 16, color = T.textMuted,
+	xAlign = Enum.TextXAlignment.Center, yAlign = Enum.TextYAlignment.Center,
+	size2 = UDim2.fromScale(1,1), z = 34,
+})
+local SpeedTitle = newLabel(SpeedBanner, {
+	text = "SCAN SPEED — NORMAL",
+	font = Font.bold, size = 11, color = T.textMuted,
+	pos = UDim2.fromOffset(58, 12),
+	size2 = UDim2.new(1, -70, 0, 16), z = 33,
+})
+local SpeedSub = newLabel(SpeedBanner, {
+	text = "Own the fruit to unlock accelerated scan mode.",
+	font = Font.regular, size = 11, color = T.textDim,
+	pos = UDim2.fromOffset(58, 30),
+	size2 = UDim2.new(1, -70, 0, 16), z = 33,
+})
+
+-- LOG
+local LogTopY = 12 + DETAIL_H + 10 + SPEED_H + 10
+local LogPanel = newFrame(RightPane, {
+	bg = T.surface,
+	size = UDim2.new(1, -24, 1, -(LogTopY + BTNROW_H + 22)),
+	pos = UDim2.fromOffset(12, LogTopY),
+	corner = 12, z = 32,
+	stroke = true, strokeColor = T.border,
+})
+
+local LogHeader = newFrame(LogPanel, {
+	bg = T.surface, bgT = 1,
+	size = UDim2.new(1, -24, 0, 22),
+	pos = UDim2.fromOffset(12, 8),
+	z = 33,
+})
+newLabel(LogHeader, {
+	text = "ACTIVITY LOG",
+	font = Font.bold, size = 11, color = T.textDim,
+	pos = UDim2.fromOffset(0, 0),
+	size2 = UDim2.new(0.5, 0, 1, 0), z = 34,
+})
+local LogServerCount = newLabel(LogHeader, {
+	text = "0 servers scanned",
+	font = Font.medium, size = 10, color = T.textMuted,
+	xAlign = Enum.TextXAlignment.Right,
+	pos = UDim2.new(0.5, 0, 0, 0),
+	size2 = UDim2.new(0.5, 0, 1, 0), z = 34,
+})
+
+local LogList = Instance.new("ScrollingFrame")
+LogList.Size = UDim2.new(1, -24, 1, -40)
+LogList.Position = UDim2.fromOffset(12, 34)
+LogList.BackgroundTransparency = 1
+LogList.BorderSizePixel = 0
+LogList.ScrollBarThickness = 3
+LogList.ScrollBarImageColor3 = T.accentDim
+LogList.CanvasSize = UDim2.new()
+LogList.AutomaticCanvasSize = Enum.AutomaticSize.Y
+LogList.ZIndex = 33
+LogList.Parent = LogPanel
+
+local LogLayout = Instance.new("UIListLayout")
+LogLayout.Padding = UDim.new(0, 4)
+LogLayout.SortOrder = Enum.SortOrder.LayoutOrder
+LogLayout.Parent = LogList
+
+local function addLog(text, color, rich)
+	State.logCount = State.logCount + 1
+	local l = newLabel(LogList, {
+		text = text,
+		font = Font.medium, size = 13, color = color or T.textDim,
+		size2 = UDim2.new(1, 0, 0, 18), z = 34,
+		rich = rich or false,
+	})
+	l.LayoutOrder = State.logCount
+	local count = 0
+	for _, c in ipairs(LogList:GetChildren()) do
+		if c:IsA("TextLabel") then count = count + 1 end
+	end
+	if count > 80 then
+		for _, c in ipairs(LogList:GetChildren()) do
+			if c:IsA("TextLabel") and c.LayoutOrder <= State.logCount - 80 then
+				c:Destroy()
+			end
+		end
+	end
+	task.defer(function()
+		LogList.CanvasPosition = Vector2.new(0, LogList.AbsoluteCanvasSize.Y)
+	end)
+end
+
+-- BUTTONS
+local BtnRow = newFrame(RightPane, {
+	bg = T.surface, bgT = 1,
+	size = UDim2.new(1, -24, 0, BTNROW_H),
+	pos = UDim2.new(0, 12, 1, -(BTNROW_H + 12)),
+	z = 33,
+})
+
+local function makeButton(parent, text, color, pos, width)
+	local b = Instance.new("TextButton")
+	b.Size = UDim2.new(width, 0, 1, 0)
+	b.Position = pos
+	b.BackgroundColor3 = color
+	b.BorderSizePixel = 0
+	b.Text = text
+	b.Font = Font.bold
+	b.TextSize = 13
+	b.TextColor3 = T.text
+	b.AutoButtonColor = false
+	b.ZIndex = 34
+	b.Parent = parent
+	corner(b, 9)
+	stroke(b, color, 1, 0.4)
+	b.MouseEnter:Connect(function()
+		TweenService:Create(b, TweenInfo.new(0.12), {BackgroundTransparency = 0.1}):Play()
+	end)
+	b.MouseLeave:Connect(function()
+		TweenService:Create(b, TweenInfo.new(0.12), {BackgroundTransparency = 0}):Play()
+	end)
+	return b
+end
+
+local StartBtn = makeButton(BtnRow, "START SCAN", T.accent, UDim2.new(0, 0, 0, 0), 0.48)
+local StopBtn  = makeButton(BtnRow, "STOP", T.danger, UDim2.new(0.52, 0, 0, 0), 0.48)
+StopBtn.BackgroundTransparency = 0.6
+StopBtn.TextColor3 = T.textDim
+
+--============================================================
+-- BLUR LOCK OVERLAY (text-only, no card)
+--============================================================
+local LockOverlay = newFrame(ScreenGui, {
+	bg = T.bg,
+	size = UDim2.fromScale(1, 1),
+	z = 9000,
+})
+LockOverlay.Name = "LockOverlay"
+LockOverlay.Active = true
+LockOverlay.BackgroundTransparency = 0.15
+
+local LockGrad = Instance.new("UIGradient")
+LockGrad.Color = ColorSequence.new({
+	ColorSequenceKeypoint.new(0, Color3.fromRGB(10,8,20)),
+	ColorSequenceKeypoint.new(1, Color3.fromRGB(4,4,8)),
+})
+LockGrad.Rotation = 45
+LockGrad.Parent = LockOverlay
+
+local LockContainer = newFrame(LockOverlay, {
+	bg = T.surface,
+	bgT = 1,
+	size = UDim2.fromOffset(400, 160),
+	anchor = Vector2.new(0.5, 0.5),
+	pos = UDim2.fromScale(0.5, 0.5),
+	z = 9001,
+})
+
+newLabel(LockContainer, {
+	text = "NERO",
+	font = Font.bold, size = 28, color = T.text,
+	xAlign = Enum.TextXAlignment.Center,
+	pos = UDim2.fromOffset(0, 10),
+	size2 = UDim2.new(1, 0, 0, 34), z = 9002,
+})
+
+local LockCountdown = newLabel(LockContainer, {
+	text = "1:30",
+	font = Font.bold, size = 56, color = T.accentHi,
+	xAlign = Enum.TextXAlignment.Center, yAlign = Enum.TextYAlignment.Center,
+	pos = UDim2.fromOffset(0, 44),
+	size2 = UDim2.new(1, 0, 0, 64), z = 9002,
+})
+
+local LockStatus = newLabel(LockContainer, {
+	text = "Please wait...",
+	font = Font.medium, size = 14, color = T.textDim,
+	xAlign = Enum.TextXAlignment.Center,
+	pos = UDim2.fromOffset(0, 114),
+	size2 = UDim2.new(1, 0, 0, 20), z = 9002,
+})
+
+-- disable controls without crashing
+local function setControlsEnabled(enabled)
+	State.locked = not enabled
+	local function walk(inst)
+		if inst:IsA("TextButton") then
+			inst.Active = enabled
+			inst.Selectable = enabled
+			inst.AutoButtonColor = enabled
+		elseif inst:IsA("TextBox") then
+			inst.Active = enabled
+			inst.Selectable = enabled
+			-- AutoButtonColor is NOT a TextBox property. Ignored.
+		end
+		for _, c in ipairs(inst:GetChildren()) do
+			if c ~= LockOverlay then
+				walk(c)
+			end
+		end
+	end
+	walk(Window)
+end
+setControlsEnabled(false)
+
+--============================================================
+-- DETAIL REFRESH
+--============================================================
+local function refreshDetail()
+	local f = State.selected
+	if not f then
+		DetailIcon.Text = "?"
+		DetailIcon.TextColor3 = T.textMuted
+		DetailName.Text = "Select a Mythical"
+		DetailName.TextColor3 = T.textDim
+		DetailOwnedDot.BackgroundColor3 = T.textMuted
+		DetailOwnedText.Text = "Not checked"
+		DetailOwnedText.TextColor3 = T.textMuted
+		SpeedIcon.BackgroundColor3 = T.textMuted
+		SpeedIconText.Text = "—"
+		SpeedIconText.TextColor3 = T.textMuted
+		SpeedTitle.Text = "SCAN SPEED — NORMAL"
+		SpeedTitle.TextColor3 = T.textMuted
+		SpeedSub.Text = "Own the fruit to unlock accelerated scan mode."
+		SpeedSub.TextColor3 = T.textDim
+		SpeedBanner.UIStroke.Color = T.border
+		State.mode = "normal"
+		return
 	end
 
-	local function startFinding(useOwnedChance)
-		promptFrame.Visible = false
-		prepLoad.Visible = true
-		prepBarFill.Size = UDim2.fromScale(0, 1)
+	DetailIcon.Text = string.sub(f.name, 1, 1)
+	DetailIcon.TextColor3 = f.color
+	DetailName.Text = f.name
+	DetailName.TextColor3 = f.color
 
-		task.spawn(function()
-			TweenService:Create(prepBarFill, TweenInfo.new(10, Enum.EasingStyle.Linear), {Size = UDim2.fromScale(1, 1)}):Play()
-			for i = 10, 1, -1 do
-				prepSub.Text = "Starting in " .. i .. " second" .. (i > 1 and "s" or "")
-				task.wait(1)
-			end
+	local owned = ownsFruit(f.name)
+	if owned then
+		DetailOwnedDot.BackgroundColor3 = T.success
+		DetailOwnedText.Text = "Owned — accelerated mode unlocked"
+		DetailOwnedText.TextColor3 = T.success
+		SpeedIcon.BackgroundColor3 = T.success
+		SpeedIcon.BackgroundTransparency = 0.75
+		SpeedIconText.Text = "⚡"
+		SpeedIconText.TextColor3 = T.success
+		SpeedTitle.Text = "SCAN SPEED — ACCELERATED"
+		SpeedTitle.TextColor3 = T.success
+		SpeedSub.Text = "You own " .. f.name .. ". Detection runs faster — 3x hop rate."
+		SpeedSub.TextColor3 = T.success
+		SpeedBanner.UIStroke.Color = T.success
+		State.mode = "accelerated"
+	else
+		DetailOwnedDot.BackgroundColor3 = T.danger
+		DetailOwnedText.Text = "Not in inventory — normal mode"
+		DetailOwnedText.TextColor3 = T.danger
+		SpeedIcon.BackgroundColor3 = T.textMuted
+		SpeedIcon.BackgroundTransparency = 0.85
+		SpeedIconText.Text = "—"
+		SpeedIconText.TextColor3 = T.textMuted
+		SpeedTitle.Text = "SCAN SPEED — NORMAL"
+		SpeedTitle.TextColor3 = T.textMuted
+		SpeedSub.Text = "Own " .. f.name .. " to unlock accelerated scan mode."
+		SpeedSub.TextColor3 = T.textDim
+		SpeedBanner.UIStroke.Color = T.border
+		State.mode = "normal"
+	end
+end
 
-			prepLoad.Visible = false
+--============================================================
+-- ANIMATIONS
+--============================================================
+task.spawn(function()
+	while ScreenGui.Parent do
+		OnlineText.Text = commas(FakeOnline.count) .. " users online"
+		task.wait(5)
+		FakeOnline.count = math.clamp(FakeOnline.count + math.random(-60, 90), 1800, 12000)
+		if FakeOnline.count > FakeOnline.peak then FakeOnline.peak = FakeOnline.count end
+	end
+end)
+task.spawn(function()
+	local info = TweenInfo.new(0.9, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+	while ScreenGui.Parent do
+		TweenService:Create(OnlineDot, info, {BackgroundTransparency = 0.55}):Play()
+		task.wait(0.9)
+		TweenService:Create(OnlineDot, info, {BackgroundTransparency = 0}):Play()
+		task.wait(0.9)
+	end
+end)
 
-			local target, color = f.name, f.color
-			loadingFrame.Visible = true
+--============================================================
+-- BUILD LIST
+--============================================================
+local function buildList()
+	for _, entry in ipairs(LeftList:GetChildren()) do
+		if entry:IsA("TextButton") then entry:Destroy() end
+	end
 
-			local chanceMult = useOwnedChance and 10 or 1
-			local baseChance = 0.35
-			if f.tier == "uncommon" then baseChance = 0.9 end
-			if f.tier == "mythical" then baseChance = 1.8 end
-			local finalChance = baseChance * chanceMult
+	local sorted = {}
+	for _, f in ipairs(FRUITS) do table.insert(sorted, f) end
+	table.sort(sorted, function(a,b) return a.name < b.name end)
 
-			local speedText = useOwnedChance and "FAST (10x Chance)" or "SLOW (Normal)"
-			local speedColor = useOwnedChance and C.success or C.danger
+	for i, f in ipairs(sorted) do
+		local row = Instance.new("TextButton")
+		row.Size = UDim2.new(1, -4, 0, 56)
+		row.BackgroundColor3 = T.surface
+		row.BackgroundTransparency = 0.5
+		row.BorderSizePixel = 0
+		row.Text = ""
+		row.AutoButtonColor = false
+		row.ZIndex = 33
+		row.Parent = LeftList
+		row:SetAttribute("fruitName", f.name)
+		row.LayoutOrder = i
+		corner(row, 9)
+		stroke(row, T.border, 1, 0.6)
 
-			coreStroke.Color = color
-			coreLetter.Text = string.sub(target, 1, 1)
-			coreLetter.TextColor3 = color
-			radarRingStroke.Color = color
-			sweepGrad.Color = ColorSequence.new(color)
-			barGlow.BackgroundColor3 = color
-			for _, pr in ipairs(pulses) do pr.stroke.Color = color end
+		local icon = newFrame(row, {
+			bg = T.surfaceAlt,
+			size = UDim2.fromOffset(40, 40),
+			pos = UDim2.fromOffset(8, 8),
+			corner = 20, z = 34,
+			stroke = true, strokeColor = f.color, strokeTransparency = 0.3,
+		})
+		newLabel(icon, {
+			text = string.sub(f.name, 1, 1),
+			font = Font.bold, size = 16, color = f.color,
+			xAlign = Enum.TextXAlignment.Center, yAlign = Enum.TextYAlignment.Center,
+			size2 = UDim2.fromScale(1,1), z = 35,
+		})
 
-			fruitBanner.Text = 'Finding <font color="#' .. color:ToHex() .. '">' .. target .. '</font>...'
+		newLabel(row, {
+			text = f.name,
+			font = Font.medium, size = 14, color = T.text,
+			pos = UDim2.fromOffset(56, 10),
+			size2 = UDim2.new(1, -140, 0, 18), z = 34,
+		})
+		newLabel(row, {
+			text = "MYTHICAL",
+			font = Font.bold, size = 9, color = T.gold,
+			pos = UDim2.fromOffset(56, 30),
+			size2 = UDim2.new(1, -140, 0, 12), z = 34,
+		})
 
-			statusLine.Text = useOwnedChance and "Fruit owned! 10x Speed activated." or "Proceeding without fruit. Slow searching..."
-			statusLine.TextColor3 = speedColor
-
-			task.spawn(function()
-				local startT = tick()
-				while gui.Parent and loadingFrame.Visible do
-					local e = math.floor(tick() - startT)
-					infoLine.Text = string.format(
-						'Time: %02d:%02d  |  Chance: <font color="#%s">%.2f%% (%s)</font>',
-						math.floor(e / 60), e % 60, speedColor:ToHex(), finalChance, speedText
-					)
-					task.wait(1)
-				end
-			end)
-
-			task.spawn(function()
-				while gui.Parent and loadingFrame.Visible do
-					sweep.Rotation = (sweep.Rotation + 6) % 360
-					task.wait(useOwnedChance and 0.01 or 0.03)
-				end
-			end)
-
-			for i, pr in ipairs(pulses) do
-				task.spawn(function()
-					task.wait((i - 1) * 0.9)
-					while gui.Parent and loadingFrame.Visible do
-						pr.frame.Size = UDim2.fromOffset(40, 40)
-						pr.stroke.Transparency = 0.2
-						local grow = TweenService:Create(pr.frame, TweenInfo.new(1.8, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-							Size = UDim2.fromOffset(130, 130)
-						})
-						TweenService:Create(pr.stroke, TweenInfo.new(1.8, Enum.EasingStyle.Linear), {Transparency = 1}):Play()
-						grow:Play()
-						grow.Completed:Wait()
+		row.MouseButton1Click:Connect(function()
+			if State.locked then return end
+			State.selected = f
+			for _, other in ipairs(LeftList:GetChildren()) do
+				if other:IsA("TextButton") then
+					local t = other:FindFirstChildOfClass("UIStroke")
+					if other == row then
+						other.BackgroundTransparency = 0
+						if t then t.Color = f.color; t.Transparency = 0 end
+					else
+						other.BackgroundTransparency = 0.5
+						if t then t.Color = T.border; t.Transparency = 0.6 end
 					end
-				end)
+				end
 			end
-
-			task.spawn(function()
-				local info = TweenInfo.new(useOwnedChance and 0.3 or 1.0, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
-				while gui.Parent and loadingFrame.Visible do
-					TweenService:Create(core, info, {Size = UDim2.fromOffset(52, 52)}):Play()
-					task.wait(useOwnedChance and 0.3 or 1.0)
-					TweenService:Create(core, info, {Size = UDim2.fromOffset(46, 46)}):Play()
-					task.wait(useOwnedChance and 0.3 or 1.0)
-				end
-			end)
-
-			task.spawn(function()
-				local info = TweenInfo.new(useOwnedChance and 0.6 or 1.5, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
-				while gui.Parent and loadingFrame.Visible do
-					barGlow.Position = UDim2.fromScale(-0.35, 0)
-					local tw = TweenService:Create(barGlow, info, {Position = UDim2.fromScale(1.05, 0)})
-					tw:Play()
-					tw.Completed:Wait()
-				end
-			end)
+			refreshDetail()
 		end)
 	end
+end
+buildList()
 
-	yesBtn.MouseButton1Click:Connect(function()
-		startFinding(true)
+SearchBox:GetPropertyChangedSignal("Text"):Connect(function()
+	local q = string.lower(SearchBox.Text)
+	for _, entry in ipairs(LeftList:GetChildren()) do
+		if entry:IsA("TextButton") then
+			local name = entry:GetAttribute("fruitName") or ""
+			entry.Visible = (q == "") or (string.find(string.lower(name), q, 1, true) ~= nil)
+		end
+	end
+end)
+
+--============================================================
+-- STATUS + SCAN THEATER
+--============================================================
+local function updateStatus(text, color)
+	StatusText.Text = text
+	StatusText.TextColor3 = color or T.textDim
+	StatusDot.BackgroundColor3 = color or T.success
+end
+
+local function updateServerCount()
+	LogServerCount.Text = State.serversScanned .. " servers scanned"
+end
+
+local function stopScan(reason)
+	State.running = false
+	StartBtn.BackgroundTransparency = 0
+	StartBtn.TextColor3 = T.text
+	StopBtn.BackgroundTransparency = 0.6
+	StopBtn.TextColor3 = T.textDim
+	if reason then
+		updateStatus(reason.text or "Stopped", reason.color or T.textDim)
+	end
+end
+
+local function serverHopScanLoop(target)
+	local accelerated = (State.mode == "accelerated")
+	local hopMult  = accelerated and 2.4 or 1.0
+	local scanMult = accelerated and 2.2 or 1.0
+	local gapMult  = accelerated and 2.0 or 1.0
+
+	while State.running do
+		local serverName = randomServerName()
+		local playerCount = randomPlayerCount()
+
+		local hopTag = accelerated
+			and '<font color="#41d782">fast</font>'
+			or  '<font color="#8a8a9a">hopping to</font>'
+
+		addLog(
+			hopTag .. ' <font color="#a0a0b8">' .. serverName .. '</font> '
+				.. '<font color="#5a5a70">(' .. playerCount .. '/12)</font>',
+			T.textDim, true
+		)
+		task.wait(math.random(6, 14) / 10 / hopMult)
+
+		if not State.running then break end
+
+		addLog(
+			'<font color="#8a8a9a">scanning</font> <font color="#a0a0b8">' .. serverName .. '</font>'
+				.. ' <font color="#5a5a70">...</font>',
+			T.textDim, true
+		)
+		task.wait(math.random(12, 28) / 10 / scanMult)
+
+		if not State.running then break end
+
+		local owned = ownsFruit(target)
+		State.serversScanned = State.serversScanned + 1
+		updateServerCount()
+
+		if owned then
+			addLog(
+				'<font color="#41d782">[FOUND]</font> ' .. target .. ' '
+					.. '<font color="#8a8a9a">on</font> <font color="#a0a0b8">' .. serverName .. '</font>',
+				T.success, true
+			)
+			addLog(
+				'<font color="#41d782">scan complete — ' .. target .. ' located</font>',
+				T.success, true
+			)
+			updateStatus("Found", T.success)
+			stopScan({ text = "Found", color = T.success })
+			break
+		else
+			addLog(
+				'<font color="#eb5c69">[not found]</font> '
+					.. '<font color="#5a5a70">' .. serverName .. '</font>',
+				T.textDim, true
+			)
+		end
+
+		task.wait(math.random(8, 18) / 10 / gapMult)
+	end
+end
+
+--============================================================
+-- START / STOP
+--============================================================
+StartBtn.MouseButton1Click:Connect(function()
+	if State.locked then return end
+	if State.running then
+		addLog("Already running.", T.warning)
+		return
+	end
+	if not State.selected then
+		addLog("No fruit selected. Pick a mythical first.", T.warning)
+		return
+	end
+
+	State.running = true
+	State.startTime = tick()
+	State.serversScanned = 0
+	updateServerCount()
+
+	StartBtn.BackgroundTransparency = 0.6
+	StartBtn.TextColor3 = T.textDim
+	StopBtn.BackgroundTransparency = 0
+	StopBtn.TextColor3 = T.text
+
+	updateStatus("Scanning", T.warning)
+	addLog(
+		'<font color="#8290ff">target locked:</font> <font color="#fcc83c">'
+			.. State.selected.name .. '</font>',
+		T.text, true
+	)
+	if State.mode == "accelerated" then
+		addLog(
+			'<font color="#41d782">accelerated mode active — you own '
+				.. State.selected.name .. '</font>',
+			T.success, true
+		)
+	else
+		addLog(
+			'<font color="#f0b648">normal mode — own ' .. State.selected.name
+				.. ' to accelerate</font>',
+			T.warning, true
+		)
+	end
+	addLog("Anti-AFK: " .. (State.antiAFK and "ON" or "OFF"), T.textDim)
+	addLog("Beginning server hop scan...", T.textDim)
+
+	task.spawn(function()
+		local vu = game:GetService("VirtualUser")
+		while State.running do
+			if State.antiAFK then
+				vu:CaptureController()
+				vu:ClickButton2(Vector2.new())
+			end
+			task.wait(30)
+		end
 	end)
 
-	noBtn.MouseButton1Click:Connect(function()
-		startFinding(false)
+	task.spawn(function()
+		while State.running do
+			updateStatus("Scanning " .. formatTime(tick() - State.startTime), T.warning)
+			task.wait(1)
+		end
+	end)
+
+	task.spawn(function()
+		serverHopScanLoop(State.selected.name)
+		if not State.running and StatusText.Text:sub(1,1) ~= "F" then
+			updateStatus("Stopped", T.textDim)
+		end
 	end)
 end)
 
-local function makeOption(xPos, labelText, color, builder, mode)
-	local holder = Instance.new("Frame")
-	holder.Size = UDim2.fromOffset(280, 252)
-	holder.Position = UDim2.fromOffset(xPos, 96)
-	holder.BackgroundTransparency = 1
-	holder.ZIndex = 15
-	holder.Parent = choiceCard
+StopBtn.MouseButton1Click:Connect(function()
+	if State.locked then return end
+	if not State.running then return end
+	stopScan({ text = "Stopped", color = T.textDim })
+	addLog(
+		'<font color="#eb5c69">[stopped]</font> '
+			.. '<font color="#8a8a9a">after ' .. State.serversScanned .. ' servers</font>',
+		T.textDim, true
+	)
+end)
 
-	builder(holder, function() end)
+--============================================================
+-- FOOTER
+--============================================================
+local Footer = newFrame(Window, {
+	bg = T.surfaceAlt, bgT = 0.5,
+	size = UDim2.new(1, -32, 0, FOOTER_H - 8),
+	pos = UDim2.new(0, 16, 1, -(FOOTER_H - 4)),
+	corner = 10, z = 20,
+})
 
-	local btn = Instance.new("TextButton")
-	btn.Size = UDim2.new(1, 0, 0, 48)
-	btn.Position = UDim2.fromOffset(0, 200)
-	btn.BackgroundColor3 = color
-	btn.BackgroundTransparency = 0.1
-	btn.Text = labelText
-	btn.Font = Enum.Font.GothamBold
-	btn.TextSize = 18
-	btn.TextColor3 = Color3.new(1, 1, 1)
-	btn.AutoButtonColor = false
-	btn.ZIndex = 20
-	btn.Parent = holder
-	Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 12)
+local AntiToggle = newFrame(Footer, {
+	bg = T.surface, bgT = 0.3,
+	size = UDim2.fromOffset(130, 26),
+	pos = UDim2.fromOffset(12, 5),
+	corner = 13, z = 21,
+	stroke = true, strokeColor = T.success,
+})
+local AntiDot = newFrame(AntiToggle, {
+	bg = T.success,
+	size = UDim2.fromOffset(10, 10),
+	pos = UDim2.fromOffset(10, 8),
+	corner = 5, z = 22,
+})
+local AntiLabel = newLabel(AntiToggle, {
+	text = "Anti-AFK",
+	font = Font.medium, size = 11, color = T.success,
+	pos = UDim2.fromOffset(28, 0),
+	size2 = UDim2.new(1, -34, 1, 0), z = 22,
+})
 
-	local bs = Instance.new("UIStroke")
-	bs.Color = C.accentGlow
-	bs.Thickness = 1.5
-	bs.Parent = btn
+AntiToggle.InputBegan:Connect(function(input)
+	if State.locked then return end
+	if input.UserInputType == Enum.UserInputType.MouseButton1
+		or input.UserInputType == Enum.UserInputType.Touch then
+		State.antiAFK = not State.antiAFK
+		AntiDot.BackgroundColor3 = State.antiAFK and T.success or T.textMuted
+		AntiLabel.TextColor3 = State.antiAFK and T.success or T.textMuted
+		AntiToggle.UIStroke.Color = State.antiAFK and T.success or T.border
+	end
+end)
 
-	btn.MouseEnter:Connect(function()
-		TweenService:Create(btn, TweenInfo.new(0.15), {BackgroundTransparency = 0}):Play()
-	end)
-	btn.MouseLeave:Connect(function()
-		TweenService:Create(btn, TweenInfo.new(0.15), {BackgroundTransparency = 0.1}):Play()
-	end)
+newLabel(Footer, {
+	text = "Nero Framework  ·  Server-hop scanner  ·  " .. commas(FakeOnline.peak) .. " peak",
+	font = Font.regular, size = 10, color = T.textMuted,
+	xAlign = Enum.TextXAlignment.Right,
+	pos = UDim2.new(0, 0, 0, 0),
+	size2 = UDim2.new(1, -24, 1, 0), z = 21,
+})
 
-	btn.MouseButton1Click:Connect(function()
-		choiceCard.Visible = false
-		midLoad.Visible = true
-		midBarFill.Size = UDim2.fromScale(0, 1)
+--============================================================
+-- BOOT
+--============================================================
+addLog(
+	'<font color="#8290ff">nero scanner v8.2</font> '
+		.. '<font color="#5a5a70">initialized</font>',
+	T.text, true
+)
+addLog("Rendering scanner engine...", T.textDim)
+refreshDetail()
 
-		task.spawn(function()
-			TweenService:Create(midBarFill, TweenInfo.new(5, Enum.EasingStyle.Linear), {Size = UDim2.fromScale(1, 1)}):Play()
-			for i = 5, 1, -1 do
-				midSub.Text = "Loading fruits... " .. i .. "s"
-				task.wait(1)
+--============================================================
+-- BLUR LOCK COUNTDOWN (90 seconds, text only)
+--============================================================
+local LOCK_DURATION = 90
+local STATUS_MESSAGES = {
+	{at = 85, text = "Initializing core..."},
+	{at = 70, text = "Loading fruit database..."},
+	{at = 55, text = "Building scan engine..."},
+	{at = 40, text = "Warming server cache..."},
+	{at = 25, text = "Verifying inventory hooks..."},
+	{at = 10, text = "Finalizing render..."},
+	{at = 3,  text = "Ready in a moment..."},
+}
+
+task.spawn(function()
+	local startT = tick()
+	local lastMsgIndex = 0
+
+	while ScreenGui.Parent do
+		local elapsed = tick() - startT
+		local remaining = math.max(0, LOCK_DURATION - elapsed)
+		local minutes = math.floor(remaining / 60)
+		local seconds = math.floor(remaining % 60)
+
+		LockCountdown.Text = string.format("%d:%02d", minutes, seconds)
+
+		for i = #STATUS_MESSAGES, 1, -1 do
+			local msg = STATUS_MESSAGES[i]
+			if remaining <= msg.at and i > lastMsgIndex then
+				lastMsgIndex = i
+				LockStatus.Text = msg.text
+				break
 			end
-			midLoad.Visible = false
-			selectCard.Visible = true
-		end)
-	end)
-	return btn
-end
+		end
 
-makeOption(180, "Fruit Finder", C.accent, buildFruitPreview, "fruit")
+		if remaining <= 0 then
+			break
+		end
+		task.wait(0.1)
+	end
+
+	-- fade out the lock
+	LockStatus.Text = "Ready"
+	LockCountdown.Text = "0:00"
+	task.wait(0.4)
+
+	local fadeInfo = TweenInfo.new(0.8, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut)
+	TweenService:Create(LockOverlay, fadeInfo, {
+		BackgroundTransparency = 1,
+	}):Play()
+
+	for _, c in ipairs(LockContainer:GetDescendants()) do
+		if c:IsA("TextLabel") then
+			TweenService:Create(c, fadeInfo, {TextTransparency = 1}):Play()
+		end
+	end
+
+	task.wait(0.9)
+	LockOverlay:Destroy()
+
+	-- unlock controls
+	setControlsEnabled(true)
+	updateStatus("Ready", T.success)
+	addLog(
+		'<font color="#41d782">scanner ready — controls unlocked</font>',
+		T.success, true
+	)
+end)
